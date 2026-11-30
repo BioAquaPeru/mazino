@@ -138,7 +138,7 @@ let refreshMemberAccess, openMemberAccessLink;
       const result = await request('status');
       if (result.status !== 'approved') throw Object.assign(new Error('Solicita un enlace nuevo a tu líder.'),{status:409});
       heading.textContent = `Acceso a Premios de ${result.nick}`;
-      status.textContent = 'Elige una clave privada de al menos 15 caracteres.';
+      status.textContent = 'Elige tu clave privada (desde 1 carácter).';
       shortForm.reset(); shortForm.hidden = true;
       form.hidden = false;
     } catch (error) {
