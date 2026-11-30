@@ -165,9 +165,9 @@
           <form class="prize-login" data-access-password hidden>
             <h3 data-access-password-title>Crea tu clave privada</h3>
             <label data-access-current-row hidden><span>Clave actual del circulo</span><input name="currentPassword" type="password" autocomplete="current-password" maxlength="100" /></label>
-            <label><span>Nueva clave privada</span><input name="newPassword" type="password" autocomplete="new-password" minlength="15" maxlength="100" required /></label>
-            <p class="muted">Usa una frase de 15 a 100 caracteres, facil de recordar para ti. Puedes usar espacios. El lider y los sublideres no podran verla.</p>
-            <label><span>Repite la nueva clave</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="15" maxlength="100" required /></label>
+            <label><span>Nueva clave privada</span><input name="newPassword" type="password" autocomplete="new-password" minlength="1" maxlength="100" required /></label>
+            <p class="muted">Elige una clave de 1 a 100 caracteres, facil de recordar para ti. El lider y los sublideres no podran verla.</p>
+            <label><span>Repite la nueva clave</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="1" maxlength="100" required /></label>
             <button class="primary-action small-action" type="submit">Guardar mi clave</button>
             <button class="ghost-button" type="button" data-access-cancel>Cancelar</button>
           </form>
@@ -228,8 +228,8 @@
         <button class="primary-action small-action" type="submit">Comprobar código</button>
       </form>
       <form class="prize-login" data-access-link-password hidden>
-        <label><span>Tu clave privada de Premios</span><input name="password" type="password" autocomplete="new-password" minlength="15" maxlength="100" required /></label>
-        <label><span>Repite tu clave</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="15" maxlength="100" required /></label>
+        <label><span>Tu clave privada de Premios</span><input name="password" type="password" autocomplete="new-password" minlength="1" maxlength="100" required /></label>
+        <label><span>Repite tu clave</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="1" maxlength="100" required /></label>
         <button class="primary-action small-action" type="submit">Guardar mi clave</button>
       </form>
       <button class="ghost-button" type="button" data-access-link-retry hidden>Volver a comprobar</button>
@@ -243,7 +243,7 @@
     <script src="./event-board.js?v=4" defer></script>
     <script src="./coupon-images.js?v=1" defer></script>
     <script src="./prizes.js?v=48" defer></script>
-    <script src="./member-access.js?v=6" defer></script>
+    <script src="./member-access.js?v=7" defer></script>
     <script src="./circle-progress.js?v=3" defer></script>
     <script src="./app.js?v=51" defer></script>
   </body>
