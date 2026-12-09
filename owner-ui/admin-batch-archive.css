@@ -9,5 +9,7 @@
 .batch-archive-quantity { font-size:19px; font-weight:700; color:#ffb7c3; }
 .batch-archive-dialog .editor-actions { position:sticky; bottom:-18px; padding:12px 0; background:#160f13; }
 .batch-archive-dialog [hidden] { display:none!important; }
+.batch-archive-dialog [data-lots] { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.batch-archive-lot { min-width:0; padding:12px; border:1px solid #5b3b48; border-radius:8px; }
 @media(max-width:600px) { .batch-archive-dialog .settings-grid { grid-template-columns:minmax(0,1fr); } .batch-archive-dialog>header { padding:12px; } .batch-archive-body { padding:14px; } .batch-archive-dialog .editor-actions { bottom:-14px; } }
 

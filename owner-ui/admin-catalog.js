@@ -24,6 +24,7 @@ for (const slot of document.querySelectorAll('[data-owner-catalog]')) {
     });
   }
   section.addEventListener('toggle', update);
+  document.addEventListener('mazino-inventory-changed', () => { dispose?.(); dispose = null; update(); });
   const observer = new MutationObserver(update);
   observer.observe(dashboard, { attributes: true, attributeFilter: ['hidden'] });
   observer.observe(section, { attributes: true, attributeFilter: ['hidden'] });
