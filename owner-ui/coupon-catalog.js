@@ -66,7 +66,7 @@ export function mountCouponCatalog(container, { mode, request, onChange }) {
   const panel = element('div', '', { class: 'coupon-catalog' });
   panel.append(element('h3', inventory ? 'Clasificar inventario' : transfer ? 'Enviar varios premios al cupo' : 'Entregar varios premios'));
   panel.append(element('p', inventory
-    ? 'Marca uno o varios lotes y elige el grupo y la categoría. Los cupones anteriores aparecen como Sin clasificar.'
+    ? 'Solo se muestran cupones disponibles, incluidos los cupos de líderes. Los entregados, reservados y reclamados se consultan en seguimiento e historial. Marca los lotes para clasificarlos.'
     : 'Elige el destinatario y escribe una cantidad junto a cada premio. Los filtros conservan tu selección.'));
   panel.append(refresh, destination, filters, list, pagination, selection);
   if (inventory) panel.append(classify);
@@ -129,7 +129,7 @@ export function mountCouponCatalog(container, { mode, request, onChange }) {
       const thumbnail = element('div', '', { class: 'catalog-image-slot' });
       title.append(element('strong', group.label),
         element('small', `${audienceNames[group.audience]} · ${group.category || 'Sin categoría'} · ${group.batchName}`),
-        element('small', inventory ? `${group.ids.length} cupones en esta fila` : `${group.availableIds.length} disponibles`));
+        element('small', inventory ? `${group.ids.length} cupones disponibles en esta fila` : `${group.availableIds.length} disponibles`));
       if (group.hasImage) {
         thumbnail.append(element('span', '…', { 'aria-label': 'Cargando imagen' }));
         images.get(group.batchId).then(source => {

@@ -1,4 +1,4 @@
-import { mountCouponCatalog } from './coupon-catalog.js?v=3';
+import { mountCouponCatalog } from './coupon-catalog.js?v=4';
 
 const dashboard = document.querySelector('[data-dashboard]');
 for (const slot of document.querySelectorAll('[data-owner-catalog]')) {
@@ -18,7 +18,7 @@ for (const slot of document.querySelectorAll('[data-owner-catalog]')) {
         const route = mode === 'transfer'
           ? '/api/admin/spaces/stock-' + (action === 'state' ? 'catalog' : action)
           : '/api/admin/rewards/' + (action === 'images' ? 'batch-image-list' : 'catalog-' + action);
-        return api(route, { method: 'POST', body: JSON.stringify(body) });
+        return api(route, { method: 'POST', body: JSON.stringify(action === 'state' && mode === 'inventory' ? { ...body, inventoryOnly: true } : body) });
       },
       onChange: () => refreshAdminPrizes(),
     });
