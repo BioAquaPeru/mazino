@@ -10,7 +10,7 @@ const adminWorkflows = [
   { id: "home", title: "Inicio", tasks: [["home", "Resumen del dia"]] },
   {id:"visitors",title:"Visitantes y entregas",tasks:[["visitors","Resumen y entregas"]]},
   { id: "members", title: "Integrantes", tasks: [["members", "Integrantes"], ["access", "Claves de premios"], ["accessRequests", "Solicitudes de acceso"], ["departures", "Entradas y salidas"]] },
-  { id: "prizes", title: "Premios", tasks: [["prizes", "Entregar"], ["bulk", "Repartir por lote"], ["pending", "Pendientes"], ["alerts", "Alertas"], ["assignments", "Entregas y seguimiento"], ["inventory", "Inventario"], ['imageBatches','Imagenes de lotes'], ["renameBatch", "Renombrar por lote"], ["import", "Cargar cupones"]] },
+  { id: "prizes", title: "Premios", tasks: [["prizes", "Entregar"], ["bulk", "Repartir por lote"], ["pending", "Pendientes"], ["alerts", "Alertas"], ["assignments", "Entregas y seguimiento"], ["inventory", "Inventario y reposición"], ['imageBatches','Imagenes de lotes'], ["renameBatch", "Renombrar por lote"], ["import", "Cargar cupones"]] },
   { id: "events", title: "Eventos", tasks: [["events", "Crear y administrar"], ["winners", "Ganadores"]] },
   { id: "donations", title: "Donaciones", tasks: [["donations", "Resultados"], ["donationMembers", "Integrantes y cambios"], ["donationUpload", "Cargar totales"], ["donationCaptureBlocks", "Cargas por captura"], ["donationGoal", "Grupos y metas"], ["donationGoals", "Metas y responsables"], ["donationHistory", "Historial"], ["donationImports", "Cargas anteriores"], ["donationRankings", "Exclusiones de tops"]] },
   { id: "staff", title: "Sublideres", tasks: [["staff", "Accesos y permisos"], ["pool", "Enviar cupos a círculos"], ["transfers", "Traspasos"], ["audit", "Actividad"]] },
