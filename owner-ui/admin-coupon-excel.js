@@ -2,42 +2,105 @@
   const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   const cellText = value => typeof value === "string" ? value.trim() : "";
 
+  async function readCouponImages(buffer, candidates, groups) {
+    const view=new DataView(buffer),decoder=new TextDecoder(),files=new Map(),cache=new Map();let end=-1,decoded=0;
+    for(let i=view.byteLength-22;i>=Math.max(0,view.byteLength-65557);i--)if(view.getUint32(i,true)===0x06054b50){end=i;break;}
+    if(end<0)throw new Error('El Excel no es válido.');
+    let position=view.getUint32(end+16,true);
+    for(let i=0;i<view.getUint16(end+10,true);i++){
+      const nameLength=view.getUint16(position+28,true),extra=view.getUint16(position+30,true),comment=view.getUint16(position+32,true);
+      const name=decoder.decode(new Uint8Array(buffer,position+46,nameLength));
+      files.set(name,{method:view.getUint16(position+10,true),size:view.getUint32(position+24,true),compressed:view.getUint32(position+20,true),offset:view.getUint32(position+42,true)});
+      position+=46+nameLength+extra+comment;
+    }
+    async function read(name){
+      if(cache.has(name))return cache.get(name);
+      const entry=files.get(name);if(!entry)return null;
+      const offset=entry.offset;
+      if(view.getUint32(offset,true)!==0x04034b50)throw new Error('La imagen del Excel está dañada.');
+      const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+      const bytes=new Uint8Array(buffer,start,entry.compressed),parts=[];let size=0;
+      if(entry.method===0){parts.push(bytes);size=bytes.length;}
+      else if(entry.method===8){
+        const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+        try{while(true){const {done,value}=await stream.read();if(done)break;size+=value.length;if(size>entry.size||decoded+size>20*1024*1024){await stream.cancel();throw new Error('El contenido del Excel es demasiado grande.');}parts.push(value);}}finally{stream.releaseLock();}
+      }else throw new Error('El Excel usa una compresión no compatible. Guárdalo como .xlsx.');
+      if(size!==entry.size||decoded+size>20*1024*1024)throw new Error('El contenido del Excel no es válido.');
+      decoded+=size;const result=new Uint8Array(size);let at=0;for(const part of parts){result.set(part,at);at+=part.length;}cache.set(name,result);return result;
+    }
+    const text=async name=>{const bytes=await read(name);return bytes?decoder.decode(bytes):'';};
+    const decode=s=>s.replace(/&(?:amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi,entity=>({ '&amp;':'&','&quot;':'"','&apos;':"'",'&lt;':'<','&gt;':'>' })[entity]||String.fromCodePoint(parseInt(entity.slice(2,-1).replace(/^x/i,''),/^&#x/i.test(entity)?16:10)));
+    const attributes=source=>Object.fromEntries([...source.matchAll(/([\w:.-]+)\s*=\s*(["'])(.*?)\2/g)].map(m=>[m[1],decode(m[3])]));
+    const tags=(source,name)=>[...source.matchAll(new RegExp('<(?:[\\w.-]+:)?'+name+'\\b([^>]*)>','g'))].map(m=>attributes(m[1]));
+    const relationshipFile=name=>name.replace(/([^/]+)$/,'_rels/$1.rels');
+    function target(base,value){if(!value)return'';const parts=(value.startsWith('/')?value.slice(1):base.slice(0,base.lastIndexOf('/')+1)+value).split('/'),out=[];for(const part of parts){if(part==='..')out.pop();else if(part&&part!=='.')out.push(part);}return out.join('/');}
+    async function relationships(name){return new Map(tags(await text(relationshipFile(name)),'Relationship').filter(r=>r.TargetMode!=='External').map(r=>[r.Id,target(name,r.Target)]));}
+    const workbook='xl/workbook.xml',sheets=tags(await text(workbook),'sheet'),sheetTargets=await relationships(workbook);
+    const relation=attrs=>attrs?.[Object.keys(attrs||{}).find(k=>/(^|:)id$/.test(k))];
+    for(const candidate of candidates){
+      if(candidate.audience<0||candidate.category<0)continue;
+      const sheet=sheets.find(s=>s.name===candidate.sheet),sheetName=sheetTargets.get(relation(sheet));if(!sheetName)continue;
+      const drawings=await relationships(sheetName),drawingTag=tags(await text(sheetName),'drawing')[0],drawingName=drawings.get(relation(drawingTag));if(!drawingName)continue;
+      const media=await relationships(drawingName),drawing=await text(drawingName);
+      for(const anchor of drawing.matchAll(/<(?:[\w.-]+:)?(?:oneCellAnchor|twoCellAnchor)\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?(?:oneCellAnchor|twoCellAnchor)>/g)){
+        const from=/<(?:[\w.-]+:)?from\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?from>/.exec(anchor[1]);
+        const row=from&&/<(?:[\w.-]+:)?row\b[^>]*>\s*(\d+)\s*<\//.exec(from[1]);if(!row)continue;
+        const rawId=candidate.data[Number(row[1])]?.[candidate.id],id=Number.isSafeInteger(rawId)?String(rawId):cellText(rawId),group=groups.get(id);if(!group?.catalog)continue;
+        const blip=tags(anchor[1],'blip')[0],embed=blip?.[Object.keys(blip||{}).find(k=>/(^|:)embed$/.test(k))],name=media.get(embed),extension=/\.(png|jpe?g|webp)$/i.exec(name||'')?.[1].toLowerCase();if(!extension)continue;
+        if(group.catalog.imageData)throw new Error(`El ID ${id} tiene más de una imagen. Deja una sola en su fila.`);
+        const bytes=await read(name);if(!bytes?.length||bytes.length>130000)throw new Error(`La imagen del premio ${id} es demasiado grande.`);
+        let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        group.catalog.imageData=`data:image/${extension==='jpg'?'jpeg':extension};base64,${btoa(binary)}`;
+      }
+    }
+  }
+
   async function readCouponExcel(readWorkbook, buffer, checkArchive) {
     checkArchive(buffer);
     const sheets = await readWorkbook(buffer);
     const consolidated = sheets.filter(({ sheet }) => ["cupones (uno por fila)", "todos (lista)"].includes(normalize(sheet)));
     const candidates = (consolidated.length ? consolidated : sheets).map(({ sheet, data }) => {
       const headers = (data[0] || []).map(normalize);
-      return { sheet, data, code: headers.indexOf("codigo"), id: headers.indexOf("id"), name: headers.indexOf("nombre") };
+      return { sheet, data, code: headers.findIndex(h => ['codigo','codigos'].includes(h)), id: headers.indexOf("id"), name: headers.indexOf("nombre"), audience: headers.findIndex(h => ['genero','sexo'].includes(h)), category: headers.indexOf('categoria') };
     }).filter(columns => columns.code >= 0 && columns.id >= 0);
     if (!candidates.length) throw new Error("El Excel debe tener una hoja con las columnas Código e ID en la primera fila.");
     const groups = new Map(), seen = new Map();
     let total = 0;
-    for (const { sheet, data, code: codeCol, id: idCol, name: nameCol } of candidates) {
+    for (const { sheet, data, code: codeCol, id: idCol, name: nameCol, audience: audienceCol, category: categoryCol } of candidates) {
       for (let index = 1; index < data.length; index++) {
         const row = data[index], number = index + 1;
         const rawCode = row[codeCol], rawId = row[idCol];
-        if ((rawCode == null || rawCode === "") && (rawId == null || rawId === "")) continue;
-        const code = cellText(rawCode);
+        if (rawCode == null || rawCode === "" || (typeof rawCode === 'string' && !rawCode.trim())) continue;
+        const codes = cellText(rawCode).split(/[\s,;\\]+/).filter(Boolean);
         const itemId = Number.isSafeInteger(rawId) ? String(rawId) : cellText(rawId);
-        if (!/^\d{1,16}$/.test(itemId) || code.length < 3 || code.length > 256 || /[\x00-\x1f]/.test(code)) {
+        if (!/^\d{1,16}$/.test(itemId) || !codes.length || codes.some(code => code.length < 3 || code.length > 256 || /[\x00-\x1f]/.test(code))) {
           throw new Error(`En «${sheet}», fila ${number}, revisa el ID y guarda el código como texto.`);
         }
-        if (++total > 1000) throw new Error("El Excel admite hasta 1 000 filas de cupones.");
+        total += codes.length;
+        if (total > 1000) throw new Error("El Excel admite hasta 1 000 códigos de cupones.");
         if (!groups.has(itemId)) groups.set(itemId, { itemId, name: "", codes: [], repeated: 0 });
         if (groups.size > 100) throw new Error("El Excel admite hasta 100 IDs de premio.");
         const group = groups.get(itemId);
         if (nameCol >= 0 && !group.name) group.name = cellText(row[nameCol]).slice(0, 100);
-        if (seen.has(code)) {
-          if (seen.get(code) !== itemId) throw new Error(`En «${sheet}», fila ${number}, un código tiene dos IDs de premio. Corrige el Excel y vuelve a revisarlo.`);
-          group.repeated++;
-          continue;
+        if (audienceCol >= 0 && categoryCol >= 0) {
+          const audience = ({ hombre:'hombre',mujer:'mujer',unisex:'unisex',ambos:'unisex' })[normalize(row[audienceCol])];
+          const category = cellText(row[categoryCol]), name = cellText(row[nameCol]);
+          if (!name || name.length > 80 || !audience || !category || category.length > 60) throw new Error(`En «${sheet}», fila ${number}, completa Nombre, Género y Categoría.`);
+          const catalog = { label:name, audience, category };
+          if (group.catalog && JSON.stringify(group.catalog) !== JSON.stringify(catalog)) throw new Error(`El ID ${itemId} tiene datos distintos en más de una fila.`);
+          group.catalog = catalog;
         }
-        seen.set(code, itemId);
-        group.codes.push(code);
+        for (const code of codes) {
+          if (seen.has(code)) {
+            if (seen.get(code) !== itemId) throw new Error(`En «${sheet}», fila ${number}, un código tiene dos IDs de premio. Corrige el Excel y vuelve a revisarlo.`);
+            group.repeated++; continue;
+          }
+          seen.set(code, itemId); group.codes.push(code);
+        }
       }
     }
-    if (!groups.size) throw new Error("El Excel no contiene cupones.");
+    if (!groups.size) throw new Error("Todavía no hay códigos para cargar. Pégalos en las celdas amarillas de Códigos; puedes dejar los demás premios vacíos.");
+    if ([...groups.values()].some(g => g.catalog)) await readCouponImages(buffer,candidates,groups);
     return [...groups.values()];
   }
 
@@ -98,6 +161,12 @@
       const destination = row.batchId ? `Lote: ${row.batchName} · ${classification(row)}` :
         row.pending ? "Elige un lote para todos los códigos nuevos de este ID." : "Todos los códigos ya están registrados";
       line.append(element("div", destination));
+      if(row.isNew){
+        line.append(element('div','Se creará este premio con la categoría del Excel.'));
+        if(group.catalog?.imageData){const image=document.createElement('img');image.src=group.catalog.imageData;image.alt=group.name||row.label;image.width=64;image.height=64;image.style.objectFit='contain';image.loading='lazy';line.prepend(image);}
+        else line.append(element('div','Sin imagen en el Excel. Puedes añadirla a su fila antes de confirmar.'));
+      }
+      else if(row.batchId&&group.catalog)line.append(element('div','Este ID ya tiene un lote: se conservan su nombre, imagen y categoría guardados.'));
       const quantity = row.pending ? `${row.pending} pendientes de destino` : `${row.added || 0} para agregar`;
       line.append(element("div", `${quantity} · ${omissions(row, group.repeated)}`));
       if (row.selectable?.length) {
@@ -153,7 +222,7 @@
     updateDestinations(data);
     const repeated = groups.reduce((sum, group) => sum + group.repeated, 0);
     status.textContent = `${data.added} listos para agregar. Se omiten ${omissions(data, repeated)}.`;
-    if (!data.fingerprint) status.textContent += " Elige el lote de cada ID pendiente y vuelve a revisar. Si el premio es nuevo, crea su lote desde la carga manual con un cupón nuevo y clasifícalo en Inventario.";
+    if (!data.fingerprint) status.textContent += " Elige el lote de cada ID pendiente y vuelve a revisar. Para crear premios nuevos automáticamente, incluye Nombre, Género, Categoría e imagen en la plantilla.";
   }
 
   function updateSelection() {
@@ -172,7 +241,7 @@
     }
   }
 
-  const payload = () => ({ groups: groups.map(({ itemId, codes }) => ({ itemId, codes, batchId: destinations.get(itemId) })) });
+  const payload = () => ({ groups: groups.map(({ itemId, codes, catalog }) => ({ itemId, codes, batchId: destinations.get(itemId), ...(catalog?{catalog}:{}) })) });
   async function run(action, prepare) {
     const version = ++revision;
     const controls = [...form.elements, recheck, confirm, mark, ...rows.querySelectorAll("select, input")];
@@ -234,9 +303,7 @@
     }
   }
 
-  file.addEventListener("change", clear);
-  form.addEventListener("submit", event => {
-    event.preventDefault();
+  function reviewFile() {
     if (!central || !file.files.length) return;
     const selected = file.files[0];
     clear();
@@ -244,7 +311,9 @@
       if (!/\.xlsx$/i.test(selected.name) || selected.size > 2 * 1024 * 1024) throw new Error("Elige un archivo .xlsx de hasta 2 MB.");
       return readCouponExcel(await loadReader(), await selected.arrayBuffer(), DonationsExcel.safeArchive);
     });
-  });
+  }
+  file.addEventListener("change", () => { if(file.files.length)reviewFile();else clear(); });
+  form.addEventListener("submit", event => {event.preventDefault();reviewFile();});
   recheck.addEventListener("click", () => { if (groups) void run("preview"); });
   confirm.addEventListener("click", () => { if (!selectedCodes.size && result?.fingerprint && result.added) void run("confirm"); });
   mark.addEventListener("click", () => {
