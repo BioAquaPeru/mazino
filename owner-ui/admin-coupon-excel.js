@@ -47,7 +47,7 @@
         const row=from&&/<(?:[\w.-]+:)?row\b[^>]*>\s*(\d+)\s*<\//.exec(from[1]);if(!row)continue;
         const rawId=candidate.data[Number(row[1])]?.[candidate.id],id=Number.isSafeInteger(rawId)?String(rawId):cellText(rawId),group=groups.get(id);if(!group?.catalog)continue;
         const blip=tags(anchor[1],'blip')[0],embed=blip?.[Object.keys(blip||{}).find(k=>/(^|:)embed$/.test(k))],name=media.get(embed),extension=/\.(png|jpe?g|webp)$/i.exec(name||'')?.[1].toLowerCase();if(!extension)continue;
-        if(group.catalog.imageData)throw new Error(`El ID ${id} tiene más de una imagen. Deja una sola en su fila.`);
+        if(group.catalog.imageData)throw new Error(`En «${candidate.sheet}», fila ${Number(row[1])+1}, «${group.name || id}» (ID ${id}) tiene más de una imagen superpuesta. Elimina la sobrante en Excel y deja una sola en esa fila.`);
         const bytes=await read(name);if(!bytes?.length||bytes.length>130000)throw new Error(`La imagen del premio ${id} es demasiado grande.`);
         let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
         group.catalog.imageData=`data:image/${extension==='jpg'?'jpeg':extension};base64,${btoa(binary)}`;
@@ -77,7 +77,7 @@
           throw new Error(`En «${sheet}», fila ${number}, revisa el ID y guarda el código como texto.`);
         }
         total += codes.length;
-        if (total > 1000) throw new Error("El Excel admite hasta 1 000 códigos de cupones.");
+        if (total > 20000) throw new Error("El Excel supera 20.000 entradas contando repetidos. Elimina las repeticiones y vuelve a revisarlo.");
         if (!groups.has(itemId)) groups.set(itemId, { itemId, name: "", codes: [], repeated: 0 });
         if (groups.size > 100) throw new Error("El Excel admite hasta 100 IDs de premio.");
         const group = groups.get(itemId);
@@ -95,7 +95,9 @@
             if (seen.get(code) !== itemId) throw new Error(`En «${sheet}», fila ${number}, un código tiene dos IDs de premio. Corrige el Excel y vuelve a revisarlo.`);
             group.repeated++; continue;
           }
-          seen.set(code, itemId); group.codes.push(code);
+          seen.set(code, itemId);
+          if (seen.size > 5000) throw new Error("El Excel admite hasta 5.000 códigos únicos de cupones por carga.");
+          group.codes.push(code);
         }
       }
     }
