@@ -37,12 +37,15 @@ export function mountCouponCatalog(container, { mode, request, onChange }) {
   const refresh = button('Actualizar inventario', 'catalog-secondary');
   const filters = element('div', '', { class: 'catalog-fields' });
   const list = element('div', '', { class: 'catalog-list' });
-  const selection = element('div', '', { class: 'catalog-selection', 'aria-live': 'polite' });
+  const selection = element('div', '', { class: 'catalog-selection', ...(inventory ? { 'aria-live': 'polite' } : {}) });
   const previous = button('Anterior', 'catalog-secondary'), next = button('Siguiente', 'catalog-secondary');
   const pagination = element('div', '', { class: 'catalog-pagination' });
   const pageLabel = element('span');
   pagination.append(previous, pageLabel, next);
   const apply = button(inventory ? 'Guardar clasificación' : 'Revisar entrega', 'catalog-primary');
+  const bar = element('div', '', { class: 'catalog-bar', role: 'group', 'aria-label': transfer ? 'Resumen del envío' : 'Resumen de la entrega' });
+  const barSummary = element('p', '', { class: 'catalog-bar-summary', 'aria-live': 'polite' });
+  const barDetails = element('details'), barToggle = element('summary', 'Ver lista');
   const editAudience = element('select'), editCategory = element('input', '', { maxlength: '60', placeholder: 'Ej. Ropa, Game ID, Fondos' });
   const suggestions = element('datalist');
   suggestions.id = 'catalog-categories-' + crypto.randomUUID();
@@ -68,9 +71,13 @@ export function mountCouponCatalog(container, { mode, request, onChange }) {
   panel.append(element('p', inventory
     ? 'Solo se muestran cupones disponibles, incluidos los cupos de líderes. Los entregados, reservados y reclamados se consultan en seguimiento e historial. Marca los lotes para clasificarlos.'
     : 'Elige el destinatario y escribe una cantidad junto a cada premio. Los filtros conservan tu selección.'));
-  panel.append(refresh, destination, filters, list, pagination, selection);
-  if (inventory) panel.append(classify);
-  panel.append(apply, status, dialog);
+  panel.append(refresh, destination, filters, list, pagination);
+  if (inventory) panel.append(selection, classify, apply, status, dialog);
+  else {
+    barDetails.append(barToggle, selection);
+    bar.append(barSummary, apply, barDetails, status);
+    panel.append(bar, dialog);
+  }
   container.replaceChildren(panel);
 
   function selectedGroups() {
@@ -88,7 +95,20 @@ export function mountCouponCatalog(container, { mode, request, onChange }) {
     }
     const total = selected.reduce((sum, group) => sum + quantities.get(group.key), 0);
     const invalid = selected.some(group => quantities.get(group.key) > group.availableIds.length);
-    selection.append(element('strong', `Lista de entrega · ${total} cupones en ${selected.length} filas`));
+    const target = member.value && member.selectedOptions[0]?.textContent;
+    const amount = `${total} ${total === 1 ? 'cupón' : 'cupones'}`;
+    const problem = invalid ? 'Ajusta las cantidades al stock disponible.' : total > limit ? `Máximo ${limit} cupones por entrega.` : '';
+    const summary = [
+      total ? `${amount} para ${target || '…'}` : target ? `Para ${target}` : transfer ? 'Prepara tu envío' : 'Prepara tu entrega',
+      problem || (!target ? 'Falta elegir destinatario.' : !total ? 'Falta escribir una cantidad.' : ''),
+    ];
+    if (barSummary.dataset.text !== summary.join('|')) {
+      barSummary.dataset.text = summary.join('|');
+      barSummary.replaceChildren(element('strong', summary[0]), ...(summary[1] ? [element('small', summary[1])] : []));
+    }
+    barDetails.hidden = !selected.length;
+    if (!selected.length) barDetails.open = false;
+    barToggle.textContent = `Ver lista (${selected.length} ${selected.length === 1 ? 'premio' : 'premios'})`;
     for (const group of selected) {
       const row = element('div', '', { class: 'catalog-line' });
       const remove = button('Quitar', 'catalog-secondary');
@@ -97,7 +117,6 @@ export function mountCouponCatalog(container, { mode, request, onChange }) {
       row.append(element('span', `${quantities.get(group.key)} × ${group.label} · ${group.batchName}`), remove);
       selection.append(row);
     }
-    if (invalid || total > limit) selection.append(element('p', invalid ? 'Ajusta las cantidades al stock disponible.' : `Máximo ${limit} cupones por entrega.`));
     apply.disabled = busy || !member.value || !total || total > limit || invalid;
   }
 
@@ -158,6 +177,7 @@ export function mountCouponCatalog(container, { mode, request, onChange }) {
         input.addEventListener('input', () => {
           const value = input.valueAsNumber;
           if (Number.isInteger(value) && value > 0) quantities.set(group.key, value); else quantities.delete(group.key);
+          status.textContent = '';
           renderSelection();
         });
       }
