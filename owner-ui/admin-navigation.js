@@ -10,7 +10,12 @@ const adminWorkflows = [
   { id: "home", title: "Inicio", tasks: [["home", "Resumen del dia"]] },
   {id:"visitors",title:"Visitantes y entregas",tasks:[["visitors","Resumen y entregas"]]},
   { id: "members", title: "Integrantes", tasks: [["members", "Integrantes"], ["access", "Claves de premios"], ["accessRequests", "Solicitudes de acceso"], ["departures", "Entradas y salidas"]] },
-  { id: "prizes", title: "Premios", tasks: [["prizes", "Entregar"], ["bulk", "Repartir por lote"], ["pending", "Pendientes"], ["alerts", "Alertas"], ["assignments", "Entregas y seguimiento"], ["inventory", "Inventario y reposición"], ['imageBatches','Imagenes de lotes'], ["renameBatch", "Renombrar por lote"], ["import", "Cargar cupones"]] },
+  { id: "prizes", title: "Premios", tasks: [
+    ["prizes", "Elegir y entregar", "Entregar"], ["bulk", "Repartir por lote", "Entregar"],
+    ["assignments", "Todas las entregas", "Seguimiento"], ["pending", "Sin reclamar", "Seguimiento"], ["alerts", "Alertas", "Seguimiento"],
+    ["inventory", "Cupones y reposición", "Inventario"], ["imageBatches", "Imágenes de lotes", "Inventario"], ["renameBatch", "Renombrar premios", "Inventario"],
+    ["import", "Cargar cupones", "Cargar cupones"],
+  ] },
   { id: "events", title: "Eventos", tasks: [["events", "Crear y administrar"], ["winners", "Ganadores"]] },
   { id: "donations", title: "Donaciones", tasks: [["donations", "Resultados"], ["donationMembers", "Integrantes y cambios"], ["donationUpload", "Cargar totales"], ["donationCaptureBlocks", "Cargas por captura"], ["donationGoal", "Grupos y metas"], ["donationGoals", "Metas y responsables"], ["donationHistory", "Historial"], ["donationImports", "Cargas anteriores"], ["donationRankings", "Exclusiones de tops"]] },
   { id: "staff", title: "Sublideres", tasks: [["staff", "Accesos y permisos"], ["pool", "Enviar cupos a círculos"], ["transfers", "Traspasos"], ["audit", "Actividad"]] },
@@ -99,8 +104,21 @@ function selectAdminSection(name) {
   }
   $("[data-admin-nav-select]").value = workflow?.id || name;
   $("[data-workspace-title]").textContent = workflow?.title || "MAZINO";
-  const tasks = (workflow?.tasks || []).map(([id, label]) => `<button type="button" data-admin-open="${id}"${id === name ? ' aria-current="page"' : ""}>${label}</button>`).join("");
+  // Tasks with a third value share one main tab; the tab opens its first task and the rest appear in a second row.
+  const button = (id, label, current) => `<button type="button" data-admin-open="${id}"${current ? ' aria-current="page"' : ""}>${label}</button>`;
+  const allTasks = workflow?.tasks || [];
+  const activeGroup = allTasks.find(([id]) => id === name)?.[2];
+  const tasks = allTasks.filter(([, , group], index) => !group || allTasks.findIndex(task => task[2] === group) === index)
+    .map(([id, label, group]) => button(id, group || label, group ? group === activeGroup : id === name)).join("");
   if ($('[data-admin-task-navigation]').innerHTML !== tasks) $('[data-admin-task-navigation]').innerHTML = tasks;
+  const siblings = activeGroup ? allTasks.filter(task => task[2] === activeGroup) : [];
+  const subtasks = siblings.length > 1 ? siblings.map(([id, label]) => button(id, label, id === name)).join("") : "";
+  const subNavigation = $('[data-admin-subtask-navigation]');
+  if (subNavigation) {
+    subNavigation.hidden = !subtasks;
+    if (subNavigation.innerHTML !== subtasks) subNavigation.innerHTML = subtasks;
+    subNavigation.setAttribute("aria-label", activeGroup ? `Opciones de ${activeGroup}` : "Opciones");
+  }
   if (name === "home" && typeof refreshDailySummary === "function") refreshDailySummary();
   if (name === "home") renderAdminHome();
   if (name === "winners") {

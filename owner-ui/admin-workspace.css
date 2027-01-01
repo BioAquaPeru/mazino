@@ -19,6 +19,16 @@
 .admin-task-navigation button { font: inherit; font-size: 14px; min-height: 42px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 12px; background: transparent; color: #c8bdc2; cursor: pointer; }
 .admin-task-navigation button:hover { background: #231b1e; color: #fff; }
 .admin-task-navigation button[aria-current="page"] { border-bottom-color: #ff647b; background: #2c1d24; color: #fff; }
+.admin-subtask-navigation { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; }
+.admin-subtask-navigation button { min-height: 40px; padding: 8px 16px; border: 1px solid #4b3a42; border-radius: 999px; background: transparent; color: #d6c9cf; font: inherit; font-size: 14px; cursor: pointer; }
+.admin-subtask-navigation button:hover { background: #231b1e; color: #fff; }
+.admin-subtask-navigation button[aria-current="page"] { border-color: #ff647b; background: #3a1f29; color: #fff; }
+.admin-body .admin-task-navigation button[data-admin-open="prizes"], .admin-body .admin-task-navigation button[data-admin-open="prizes"] ~ button { font-size: 16px; font-weight: 700; padding: 12px 18px; }
+@media (max-width: 600px) {
+  .admin-body .admin-task-navigation:has(> [data-admin-open="prizes"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-body .admin-task-navigation button[data-admin-open="prizes"], .admin-body .admin-task-navigation button[data-admin-open="prizes"] ~ button { padding: 10px 8px; min-height: 46px; }
+  .admin-subtask-navigation button { flex: 1 1 auto; min-height: 44px; padding: 8px 12px; }
+}
 .admin-nav-caption { color: #a99ba2; font-size: 11px; text-transform: uppercase; padding: 24px 10px 8px; }
 .admin-quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid #392c32; margin: 20px 0 28px; }
 .admin-quick-actions button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; background: transparent; color: #f5edf0; border: 0; border-radius: 0; padding: 18px 12px; min-height: 64px; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -41,6 +51,8 @@
 .admin-body .admin-content h2 { text-transform: none; }
 .admin-workspace-head { scroll-margin-top: 20px; }
 [data-workspace-title] { scroll-margin-top: 20px; }
+/* Keep the tabs visible below the sticky access notice. */
+@media (min-width: 901px) { .admin-layout:has(.access-notice:not([hidden])) [data-workspace-title] { scroll-margin-top: 116px; } }
 .admin-task-navigation:has(> button:only-child) { display: none; }
 .admin-body .admin-content label { font-size: 13px; }
 .admin-body .admin-content input, .admin-body .admin-content select, .admin-body .admin-content textarea { font-family: inherit; font-size: 14px; }
