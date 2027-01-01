@@ -1,5 +1,6 @@
 let rewardSession = null;
 let rewardOwner = "";
+let rewardSelf = false;
 let rewardApi = "";
 let rewardEvents = [];
 let rewardBusy = false;
@@ -28,6 +29,8 @@ function renderMemberPrizeAlert() {
       trigger.after(label);
     }
   }
+  const mine=document.querySelector('[data-my-prizes-label]');
+  if (mine) mine.textContent=own ? 'Mis premios · por reclamar' : 'Mis premios';
 }
 function setMemberPrizeAlert(pending) {
   prizeAlertRevision++;
@@ -71,9 +74,10 @@ function saveRewardSession() {
 
 function renderRewardIdentity() {
   if (!rewardSession) {resetPrizeImages();setMemberPrizeAlert(false);}
+  rewardDialog.classList?.toggle("has-session", Boolean(rewardSession));
   rewardDialog.querySelector("[data-prize-login]").hidden = Boolean(rewardSession);
   rewardDialog.querySelector("[data-prize-logout]").hidden = !rewardSession;
-  rewardDialog.querySelector("[data-prize-identity]").textContent = rewardSession ? `Sesion: ${rewardSession.member.nick}` : "";
+  rewardDialog.querySelector("[data-prize-identity]").textContent = rewardSession ? `Sesión: ${rewardSession.member.nick}` : "";
   if (!rewardSession) rewardDialog.querySelector("[data-personal-prizes]").innerHTML = "";
   if (!rewardSession) rewardDialog.querySelector('[data-personal-donations]').innerHTML = '';
   refreshPrizeDonationPreview();
@@ -81,7 +85,7 @@ function renderRewardIdentity() {
 }
 function refreshPrizeDonationPreview() {
   const container = rewardDialog.querySelector('[data-prize-donation-preview]');
-  container.hidden = !rewardDialog.open || !!rewardSession;
+  container.hidden = !rewardDialog.open || !!rewardSession || rewardSelf;
   if (container.hidden) { container.innerHTML = ''; return; }
   const row = typeof publicDonationFor === 'function' ? publicDonationFor(rewardOwner) : null;
   const content = !row ? '<p class="muted">Consultando total registrado...</p>' : row.total == null ? '<p class="muted">Sin donaciones registradas para este integrante.</p>'
@@ -90,14 +94,15 @@ function refreshPrizeDonationPreview() {
 }
 
 async function prizeRequest(path, body) {
-  if (!rewardApi) throw new Error("Los premios aun no estan disponibles.");
+  if (!rewardApi) throw new Error("Los premios aún no están disponibles.");
   const requestToken = rewardSession?.token;
   const requestScope = prizeImageScope();
-  const response = await fetch(typeof spaceApiUrl==='function'?spaceApiUrl(`${rewardApi}/api/${path}`):`${rewardApi}/api/${path}`, {
+  let response;
+  try { response = await fetch(typeof spaceApiUrl==='function'?spaceApiUrl(`${rewardApi}/api/${path}`):`${rewardApi}/api/${path}`, {
     method: body === undefined ? "GET" : "POST", cache: "no-store",
     headers: { "Content-Type": "application/json", ...(rewardSession ? { Authorization: `Bearer ${rewardSession.token}` } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  }); } catch { throw new Error("No hay conexión con el servidor de premios. Revisa tu internet e inténtalo otra vez."); }
   const result = await response.json().catch(() => ({}));
   if (response.status === 401 && requestToken === rewardSession?.token && requestScope === prizeImageScope()) { rewardSession = null; resetPrizeImages(); saveRewardSession(); renderRewardIdentity(); }
   if (!response.ok) throw Object.assign(new Error(result.error || "No se pudo conectar con los premios."), { status: response.status, eventOutcome: result.eventOutcome });
@@ -140,11 +145,11 @@ function renderPrizeEvents() {
   const savedKeys = new Map(Array.from(rewardDialog.querySelectorAll?.("[data-event-key]") || [], (input) => [input.dataset.eventKey, input.value]));
   const focused = document.activeElement?.dataset?.eventKey;
   const selection = focused ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-  const events = rewardEvents.filter((event) => event.ownerId === rewardOwner && !eventIsFinished(event));
+  const events = rewardEvents.filter((event) => (rewardSelf || event.ownerId === rewardOwner) && !eventIsFinished(event));
   container.innerHTML = events.map((event) => {
     const full = eventIsFinished(event);
     const start = new Date(event.startsAt).toLocaleString("es-PE", { timeZone: "America/Lima" });
-    return `<section class="prize-item"><h3>${escapeHtml(event.title)}</h3><p>Apertura: ${escapeHtml(start)} (Peru)</p>${event.endsAt ? `<p>Termino: ${escapeHtml(new Date(event.endsAt).toLocaleString('es-PE', { timeZone: 'America/Lima' }))} (Peru)</p>` : ''}<p data-event-opening></p><p>${event.claimed} de ${event.total} premios entregados</p>${eventWinnersMarkup(event)}${event.keyRequired && !full ? `<label class="event-key-field"><span>Clave de este evento</span><input type="password" inputmode="numeric" maxlength="6" autocomplete="off" data-event-key="${escapeHtml(event.id)}" /></label>` : ""}<button type="button" class="primary-action small-action" data-flash-claim="${escapeHtml(event.id)}" data-opens-at="${event.startsAt}" data-ends-at="${event.endsAt || 0}" data-full="${full ? "1" : "0"}" ${full || !rewardSession ? "disabled" : ""}>${full ? "Evento finalizado" : "Reclamar premio relampago"}</button></section>`;
+    return `<section class="prize-item"><h3>${escapeHtml(event.title)}</h3><p>Apertura: ${escapeHtml(start)} (Perú)</p>${event.endsAt ? `<p>Término: ${escapeHtml(new Date(event.endsAt).toLocaleString('es-PE', { timeZone: 'America/Lima' }))} (Perú)</p>` : ''}<p data-event-opening></p><p>${event.claimed} de ${event.total} premios entregados</p>${eventWinnersMarkup(event)}${event.keyRequired && !full ? `<label class="event-key-field"><span>Clave de este evento</span><input type="password" inputmode="numeric" maxlength="6" autocomplete="off" data-event-key="${escapeHtml(event.id)}" /></label>` : ""}<button type="button" class="primary-action small-action" data-flash-claim="${escapeHtml(event.id)}" data-opens-at="${event.startsAt}" data-ends-at="${event.endsAt || 0}" data-full="${full ? "1" : "0"}" ${full || !rewardSession ? "disabled" : ""}>${full ? "Evento finalizado" : "Reclamar premio relámpago"}</button></section>`;
   }).join("");
   for (const input of rewardDialog.querySelectorAll?.("[data-event-key]") || []) {
     input.value = savedKeys.get(input.dataset.eventKey) || "";
@@ -205,13 +210,13 @@ async function refreshPrizeDialog() {
   setMemberPrizeAlert(personal.prizes.some(prize=>prize.status==='assigned' && !prize.eventId));
   renderPersonalDonations(personal.donations, personal.member?.nick || rewardSession.member.nick);
   container.innerHTML = personal.prizes.map((prize) => prize.code ? prizeCodeMarkup(prize, personal.instructions)
-    : `<section class="prize-item">${prizeImageMarkup(prize)}<h3>${escapeHtml(prize.label)}</h3><p>Premio personal disponible</p><button class="primary-action small-action" type="button" data-personal-claim="${escapeHtml(prize.id)}">Reclamar cupon</button></section>`).join("")
+    : `<section class="prize-item">${prizeImageMarkup(prize)}<h3>${escapeHtml(prize.label)}</h3><p>Premio personal disponible</p><button class="primary-action small-action" type="button" data-personal-claim="${escapeHtml(prize.id)}">Reclamar cupón</button></section>`).join("")
     || '<p class="muted">No tienes cupones personales pendientes.</p>';
   hydratePrizeImages();
 }
 
 function prizeCodeMarkup(prize, instructions) {
-  return `<section class="prize-item prize-revealed">${prizeImageMarkup(prize)}<h3>${escapeHtml(prize.label)}</h3><p>${escapeHtml(instructions)}</p><code class="prize-code">${escapeHtml(prize.code)}</code><div class="editor-actions"><button class="ghost-button" type="button" data-prize-copy="${escapeHtml(prize.id)}">Copiar codigo</button><button class="primary-action small-action" type="button" data-prize-ack="${escapeHtml(prize.id)}">Ya lo guarde</button></div></section>`;
+  return `<section class="prize-item prize-revealed">${prizeImageMarkup(prize)}<h3>${escapeHtml(prize.label)}</h3><p>${escapeHtml(instructions)}</p><code class="prize-code">${escapeHtml(prize.code)}</code><div class="editor-actions"><button class="ghost-button" type="button" data-prize-copy="${escapeHtml(prize.id)}">Copiar código</button><button class="primary-action small-action" type="button" data-prize-ack="${escapeHtml(prize.id)}">Ya lo guardé</button></div></section>`;
 }
 function renderPersonalDonations(data, nick) {
   const container = rewardDialog.querySelector('[data-personal-donations]');
@@ -219,7 +224,7 @@ function renderPersonalDonations(data, nick) {
   const number = value => value == null ? 'Pendiente de confirmar' : Number(value).toLocaleString('es-PE');
   const date = value => value ? String(value).split('-').reverse().join('/') : '';
   container.innerHTML = `<section class="personal-donations"><h3>Mis donaciones: ${escapeHtml(nick)}</h3><p>Total registrado: <strong>${number(data.total)}${data.total != null ? ' Rcoin' : ''}</strong>${data.readingOn ? ` <small>Lectura: ${escapeHtml(date(data.readingOn))}</small>` : ''}</p>
-    ${(data.goals || []).map(g => `<div class="personal-goal"><h4>${escapeHtml(g.title)}</h4><p class="muted">${escapeHtml(date(g.start))} al ${escapeHtml(date(g.end))}</p><dl><div><dt>Meta</dt><dd>${number(g.target)} Rcoin</dd></div><div><dt>Donado en el plazo</dt><dd>${number(g.donated)}${g.donated != null ? ' Rcoin' : ''}</dd></div><div><dt>Te falta</dt><dd>${number(g.remaining)}${g.remaining != null ? ' Rcoin' : ''}</dd></div></dl>${g.status === 'missing' ? '<p class="goal-pending">Faltan lecturas confirmadas para calcular esta meta. Consulta con el lider.</p>' : `<progress aria-label="Avance de la meta ${escapeHtml(g.title)}" max="${Number(g.target)}" value="${Math.max(0, Math.min(Number(g.target), Number(g.donated)))}"></progress><p class="goal-result ${g.status === 'fulfilled' ? 'fulfilled' : ''}">${g.status === 'fulfilled' ? 'Meta cumplida' : 'Meta en seguimiento'}</p>`}${g.effectiveStart && g.effectiveStart !== g.start ? `<small>Cuenta desde tu ingreso: ${escapeHtml(date(g.effectiveStart))}</small>` : ''}</div>`).join('') || '<p class="muted">No tienes metas activas en este momento.</p>'}</section>`;
+    ${(data.goals || []).map(g => `<div class="personal-goal"><h4>${escapeHtml(g.title)}</h4><p class="muted">${escapeHtml(date(g.start))} al ${escapeHtml(date(g.end))}</p><dl><div><dt>Meta</dt><dd>${number(g.target)} Rcoin</dd></div><div><dt>Donado en el plazo</dt><dd>${number(g.donated)}${g.donated != null ? ' Rcoin' : ''}</dd></div><div><dt>Te falta</dt><dd>${number(g.remaining)}${g.remaining != null ? ' Rcoin' : ''}</dd></div></dl>${g.status === 'missing' ? '<p class="goal-pending">Faltan lecturas confirmadas para calcular esta meta. Consulta con el líder.</p>' : `<progress aria-label="Avance de la meta ${escapeHtml(g.title)}" max="${Number(g.target)}" value="${Math.max(0, Math.min(Number(g.target), Number(g.donated)))}"></progress><p class="goal-result ${g.status === 'fulfilled' ? 'fulfilled' : ''}">${g.status === 'fulfilled' ? 'Meta cumplida' : 'Meta en seguimiento'}</p>`}${g.effectiveStart && g.effectiveStart !== g.start ? `<small>Cuenta desde tu ingreso: ${escapeHtml(date(g.effectiveStart))}</small>` : ''}</div>`).join('') || '<p class="muted">No tienes metas activas en este momento.</p>'}</section>`;
 }
 
 document.addEventListener("click", async (event) => {
@@ -228,11 +233,12 @@ document.addEventListener("click", async (event) => {
   rewardDialogRevision++; rewardPublicRevision++;
   const revision = rewardDialogRevision;
   rewardOwner = trigger.dataset.prizeOpen;
+  rewardSelf = trigger.dataset.prizeSelf !== undefined;
   const guest=trigger.dataset.guestAccess !== undefined;
   const guestNote=rewardDialog.querySelector('[data-guest-access-note]');if(guestNote)guestNote.hidden=!guest;
   const passwordLabel=rewardDialog.querySelector('[data-prize-password-label]');if(passwordLabel)passwordLabel.textContent=guest?'Tu clave de este grupo':'Tu clave del círculo';
-  const name = guest ? "" : trigger.dataset.prizeNick || trigger.textContent.trim();
-  rewardDialog.querySelector("[data-prize-heading]").textContent = guest?"Participacion en este grupo":`Premios de ${name}`;
+  const name = guest || rewardSelf ? "" : trigger.dataset.prizeNick || trigger.textContent.trim();
+  rewardDialog.querySelector("[data-prize-heading]").textContent = guest?"Participación en este grupo":rewardSelf?"Mis premios":`Premios de ${name}`;
   rewardDialog.querySelector("[data-prize-login]").reset();
   rewardDialog.querySelector('[name="nick"]').value = rewardSession?.member.nick || name;
   rewardDialog.querySelector("[data-prize-status]").textContent = "Cargando premios...";
@@ -287,13 +293,14 @@ rewardDialog.addEventListener("click", async (event) => {
   try {
     if (button.hasAttribute("data-prize-copy")) {
       const code = button.closest(".prize-item").querySelector(".prize-code").textContent;
-      try { await navigator.clipboard.writeText(code); rewardDialog.querySelector("[data-prize-status]").textContent = "Codigo copiado. Pegalo en el cupon de R2Beat."; }
-      catch { throw new Error("No se pudo copiar automaticamente. Selecciona el codigo para copiarlo."); }
+      try { await navigator.clipboard.writeText(code); rewardDialog.querySelector("[data-prize-status]").textContent = "Código copiado. Pégalo en el cupón de R2Beat."; }
+      catch { throw new Error("No se pudo copiar automáticamente. Selecciona el código para copiarlo."); }
     } else if (button.hasAttribute("data-prize-ack")) {
+      if (typeof confirm === "function" && !confirm("¿Ya copiaste y guardaste este código?\n\nAl aceptar dejará de aparecer en tu usuario.")) return;
       await prizeRequest("acknowledge", { couponId: button.dataset.prizeAck });
       if (revision !== rewardDialogRevision || !rewardDialog.open) return;
       await refreshPrizeDialog();
-      rewardDialog.querySelector("[data-prize-status]").textContent = "Premio guardado. Ya no aparecera en tu usuario.";
+      rewardDialog.querySelector("[data-prize-status]").textContent = "Premio guardado. Ya no aparecerá en tu usuario.";
     } else if (button.hasAttribute("data-prize-logout")) {
       resetPrizeImages();
       const token=rewardSession?.token;
@@ -305,11 +312,11 @@ rewardDialog.addEventListener("click", async (event) => {
       await refreshPrizeDialog();
     } else {
       const input = button.dataset.flashClaim ? button.closest(".prize-item").querySelector("[data-event-key]") : null;
-      if (input && !/^\d{6}$/.test(input.value)) throw new Error("Escribe la clave de 6 numeros de este evento.");
+      if (input && !/^\d{6}$/.test(input.value)) throw new Error("Escribe la clave de 6 números de este evento.");
       await prizeRequest("claim", button.dataset.flashClaim ? { eventId: button.dataset.flashClaim, eventKey: input?.value || "" } : { couponId: button.dataset.personalClaim });
       if (revision !== rewardDialogRevision || !rewardDialog.open) {void refreshMemberPrizeAlert();return;}
       await refreshPrizeDialog();
-      rewardDialog.querySelector("[data-prize-status]").textContent = "Premio entregado. Copia tu codigo y guardalo.";
+      rewardDialog.querySelector("[data-prize-status]").textContent = "Premio entregado. Copia tu código y guárdalo.";
     }
   } catch (error) {
     if (revision !== rewardDialogRevision || !rewardDialog.open) return;

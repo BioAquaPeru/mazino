@@ -56,10 +56,10 @@ const eventBoardRuntime = (() => {
   let api = '', events = [], asOf = 0, offset = 0, mode = 'active', selected = false, busy = false;
   let automatic = !reduced.matches, hovered = false, focused = false, bottomAt = 0, inView = true, signature = '';
   let awards = [], awardsReady = false, awardsBusy = false, showAll = false, userSelected = false, generation = 0;
-  const labels = { awards: 'Integrantes premiados', upcoming: 'Eventos proximos', active: 'Eventos activos', winners: 'Ganadores de eventos' };
+  const labels = { awards: 'Integrantes premiados', upcoming: 'Eventos próximos', active: 'Eventos activos', winners: 'Ganadores de eventos' };
   const date = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format;
   function controls() {
-    const pause = field('pause'), label = automatic ? 'Pausar desplazamiento automatico' : 'Activar desplazamiento automatico';
+    const pause = field('pause'), label = automatic ? 'Pausar desplazamiento automático' : 'Activar desplazamiento automático';
     pause.setAttribute('aria-label', label); pause.setAttribute('title', label); pause.setAttribute('aria-pressed', String(!automatic));
     field('pause-icon').src = `./assets/board/${automatic ? 'pause' : 'play'}.svg`;
   }
@@ -84,7 +84,7 @@ const eventBoardRuntime = (() => {
       const winner = mode === 'winners' ? e.winner : null;
       const prize = winner ? winner.label : e.prizes.map(p => `${p.quantity} x ${p.label}`).join(', ') || 'Premio de R2Beat';
       return `<article class="board-entry"><img class="board-entry-icon" src="./assets/board/${winner ? 'trophy' : mode === 'active' ? 'zap' : 'clock'}.svg" width="20" height="20" alt="" /><div class="board-entry-main"><h3>${escapeHtml(e.title)}</h3><p>${winner ? `<strong class="board-winner">${escapeHtml(winner.nick)}</strong> · ` : ''}${escapeHtml(prize)}</p><p class="board-organizer">Organiza: ${escapeHtml(e.organizerNick)}${e.ownerNick !== e.organizerNick ? ` · Anfitrion: ${escapeHtml(e.ownerNick)}` : ''}</p></div><div class="board-entry-meta">${winner ? `<time datetime="${new Date(winner.claimedAt).toISOString()}">${escapeHtml(date(winner.claimedAt))} (Peru)</time><span class="board-state winner">Premio entregado</span>` : `<span>${e.available} ${e.available === 1 ? 'premio disponible' : 'premios disponibles'}</span><time datetime="${new Date(mode === 'upcoming' ? e.startsAt : e.endsAt).toISOString()}">${mode === 'upcoming' ? 'Abre' : 'Termina'}: ${escapeHtml(date(mode === 'upcoming' ? e.startsAt : e.endsAt))} (Peru)</time>`}</div>${mode === 'active' ? `<button class="board-participate" type="button" data-prize-open="${escapeHtml(e.ownerId)}" data-prize-nick="${escapeHtml(e.ownerNick)}">Participar</button>` : ''}</article>`;
-    }).join('') || `<p class="board-empty">${mode === 'awards' ? (awardsBusy ? 'Consultando premios...' : showAll ? 'Aun no hay entregas registradas.' : 'Aun no hay entregas en los ultimos 7 dias.') : !asOf ? 'Consultando eventos...' : mode === 'upcoming' ? 'No hay eventos programados.' : mode === 'active' ? 'No hay eventos activos en este momento.' : 'Aun no hay ganadores registrados.'}</p>`;
+    }).join('') || `<p class="board-empty">${mode === 'awards' ? (awardsBusy ? 'Consultando premios...' : showAll ? 'Aún no hay entregas registradas.' : 'Aún no hay entregas en los últimos 7 días.') : !asOf ? 'Consultando eventos...' : mode === 'upcoming' ? 'No hay eventos programados.' : mode === 'active' ? 'No hay eventos activos en este momento.' : 'Aun no hay ganadores registrados.'}</p>`;
     const nextSignature = mode + html;
     if (signature !== nextSignature) { signature = nextSignature; list.innerHTML = html; bottomAt = 0; }
     field('prev').disabled = field('next').disabled = rows.length === 0;
@@ -121,7 +121,7 @@ const eventBoardRuntime = (() => {
       }
       awards = entries; awardsReady = true; field('status').textContent = '';
     } catch {
-      if (source === api && version === generation) field('status').textContent = awardsReady ? 'Mostrando la ultima consulta de premios. Reintentando...' : 'No se pudieron consultar los premios. Reintentando...';
+      if (source === api && version === generation) field('status').textContent = awardsReady ? 'Mostrando la última consulta de premios. Reintentando...' : 'No se pudieron consultar los premios. Reintentando...';
     } finally {
       if (version === generation) { awardsBusy = false; render(); }
     }
@@ -141,7 +141,7 @@ const eventBoardRuntime = (() => {
       if (!response.ok) throw Error('Unavailable');
       accept(await response.json(), source);
     } catch {
-      if (source === api && mode !== 'awards') field('status').textContent = asOf ? 'Mostrando la ultima consulta. Reintentando conexion...' : 'No se pudo consultar los eventos. Reintentando...';
+      if (source === api && mode !== 'awards') field('status').textContent = asOf ? 'Mostrando la última consulta. Reintentando conexión...' : 'No se pudo consultar los eventos. Reintentando...';
     } finally { busy = false; }
   }
   function configure(settings) {

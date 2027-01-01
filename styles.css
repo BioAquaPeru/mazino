@@ -148,7 +148,8 @@ h3 {
   margin-top: 30px;
 }
 
-.hero-links { display: flex; justify-content: center; margin-top: 12px; }
+.hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px; }
+.hero-links .my-prizes-link { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; border-color: #d9a441; color: #ffe3a1; background: rgba(0, 0, 0, 0.55); }
 .hero-links:not(:has(> :not([hidden]))) { display: none; }
 .discord-link:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; background: #5865f2; color: #fff; text-decoration: none; }
 .discord-link:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -1410,3 +1411,48 @@ body.circle-themed { --red:var(--circle-page-accent); --muted:var(--circle-page-
 
 .member-card.has-member-prize-alert, .elite-card.has-member-prize-alert { border-color: #be6573; }
 [data-member-prize-alert] { display: block; margin-top: 3px; color: #ffb9c1; font-size: 0.75rem; font-weight: 600; }
+
+/* Prizes first once signed in; account options stay below them. */
+.prize-dialog.has-session .prize-dialog-body { display: flex; flex-direction: column; align-items: stretch; }
+.prize-dialog.has-session .member-access { order: 1; }
+.prize-dialog.has-session [data-prize-logout] { order: 2; }
+.prize-dialog.has-session .prize-dialog-body > * { flex-shrink: 0; }
+.prize-item h3 { font-size: 1rem; }
+.prize-item .primary-action, .prize-login .primary-action { min-height: 46px; }
+
+/* The whole card opens the member's prizes. */
+.member-card > .member-main:not(.solar-mist) { position: static; }
+.member-main .member-name::after { content: ""; position: absolute; inset: 0; z-index: 4; }
+
+@media (max-width: 600px) {
+  .hero-links > * { flex: 1 1 auto; max-width: 300px; white-space: nowrap; }
+  .hero-links .ghost-button { padding: 0 16px; }
+  .eyebrow, .section-kicker, .event-board .section-kicker { font-size: .875rem; }
+  .ranking-note, .ranking-position, .ranking-role, .ranking-circle, .personal-goal dt { font-size: .875rem; line-height: 1.25; }
+  .ranking-value small { font-size: .8rem; }
+  .board-tabs span, .board-entry-meta, .board-entry .board-organizer, .board-footer, .guide-step figcaption, [data-member-prize-alert] { font-size: .875rem; }
+  .board-icon { width: 44px; height: 44px; }
+  .board-tabs button, .board-participate, .ranking-modes button, .search-box input, .prize-login input, .event-key-field input { min-height: 44px; }
+  .ranking-modes { align-self: flex-start; }
+  .ranking-modes button { padding: 8px 20px; font-size: 1rem; }
+  .search-box { width: 100%; }
+  .prize-dialog .close-button, .guide-close { width: 44px; height: 44px; }
+  .prize-dialog h2, .guide-head { padding-right: 48px; }
+  .member-access > button { width: 100%; margin-right: 0; }
+  .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .member-card {
+    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    justify-items: start;
+    align-items: center;
+    align-content: center;
+    gap: 2px 8px;
+    min-height: 88px;
+    padding: 12px 10px;
+    text-align: left;
+  }
+  .member-avatar { width: 30px; height: 30px; grid-row: 1 / 3; }
+  .member-main b { display: block; min-height: 0; font-size: 16px; line-height: 18px; }
+  .member-main span, .member-level { font-size: 14px; line-height: 17px; }
+  .member-level { grid-column: 2; }
+}

@@ -22,7 +22,7 @@ function escapeHtml(value) {
 function renderElite() {
   const container = $("[data-elite]");
   if (!state.elite.length) {
-    container.innerHTML = `<p class="empty-state">Aun no hay integrantes destacados publicados.</p>`;
+    container.innerHTML = `<p class="empty-state">Aún no hay integrantes destacados publicados.</p>`;
     return;
   }
   container.innerHTML = state.elite.map((member) => `
@@ -32,7 +32,7 @@ function renderElite() {
       <div>
         <h3><button class="member-name" type="button" data-prize-open="${escapeHtml(member.id)}">${escapeHtml(member.nick)}</button></h3>
         <p class="elite-level">Nv ${escapeHtml(member.level)}</p>
-        <p class="elite-title">${escapeHtml(member.title || "Sublider")}</p>
+        <p class="elite-title">${escapeHtml(member.title || "Sublíder")}</p>
       </div>
     </article>
   `).join("");
@@ -46,7 +46,7 @@ function renderMembers(filter = "") {
   const members = groups.flat();
   $("[data-member-count]").textContent = query
     ? `${members.length} de ${state.members.length} miembros`
-    : `${state.members.length} miembros | ${state.totalMembers} en el circulo`;
+    : `${state.members.length} miembros | ${state.totalMembers} en el círculo`;
   if (!members.length) {
     container.innerHTML = `<p class="empty-state">No hay integrantes para mostrar.</p>`;
     return;
@@ -88,11 +88,11 @@ function renderPublic(data) {
     if (button.disabled) button.querySelector("span").textContent = settings.whatsappUrl=== ''?'WHATSAPP NO CONFIGURADO':'SOLICITUDES PAUSADAS';
   });
   const welcome=$('[data-field="heroPhrase"]');if(welcome)welcome.hidden=!settings.heroPhrase?.trim();
-  const contactTitle=$('[data-join-title]');if(contactTitle)contactTitle.textContent=(settings.contactMode==='contact'?'Contactar al lider de ':'Unirme a ')+(settings.contactName||settings.siteName);
+  const contactTitle=$('[data-join-title]');if(contactTitle)contactTitle.textContent=(settings.contactMode==='contact'?'Contactar al líder de ':'Unirme a ')+(settings.contactName||settings.siteName);
   const contactKicker=$('[data-join-kicker]');if(contactKicker)contactKicker.textContent=settings.contactMode==='contact'?'CONTACTO':'SOLICITUD';
 
   renderElite();
-  const eyebrow=document.querySelector('.hero .eyebrow');if(eyebrow)eyebrow.textContent=window.mazinoSpaceKind==='group'?'GRUPO DE INVITADOS':'CIRCULO';
+  const eyebrow=document.querySelector('.hero .eyebrow');if(eyebrow)eyebrow.textContent=window.mazinoSpaceKind==='group'?'GRUPO DE INVITADOS':'CÍRCULO';
   renderMembers($("[data-member-search]")?.value || "");
   renderCommunityRankings();
   updateFloatingButton();
@@ -123,9 +123,9 @@ function renderCommunityRankings() {
   const excluded = new Set((communityData?.exclusions || []).filter(r => r.donors).map(r => r.memberId));
   const source = donorMode === 'weekly' ? (communityData?.weekly?.entries || []).map(r => ({ ...r, total: r.donated })) : communityData?.donations || [];
   const donors = source.filter(r => r.total > 0 && byId.has(r.memberId) && !excluded.has(r.memberId)).sort((a, b) => b.total - a.total || byId.get(a.memberId).nick.localeCompare(byId.get(b.memberId).nick)).slice(0, 5);
-  $('[data-donor-ranking]').innerHTML = donors.map((r, i) => rankingCard(byId.get(r.memberId), i + 1, `<p class="ranking-value">${rcoinNumber(r.total)} <small>Rcoin</small></p>`)).join('') || `<p class="ranking-empty">${donorMode === 'weekly' ? 'Todavia no hay incrementos semanales registrados. Se necesitan dos lecturas para comparar.' : 'Todavia no hay donaciones registradas.'}</p>`;
+  $('[data-donor-ranking]').innerHTML = donors.map((r, i) => rankingCard(byId.get(r.memberId), i + 1, `<p class="ranking-value">${rcoinNumber(r.total)} <small>Rcoin</small></p>`)).join('') || `<p class="ranking-empty">${donorMode === 'weekly' ? 'Todavía no hay incrementos semanales registrados. Se necesitan dos lecturas para comparar.' : 'Todavía no hay donaciones registradas.'}</p>`;
   const weekly = communityData?.weekly, dateLabel = v => v.split('-').reverse().join('/');
-  $('[data-donor-note]').textContent = donorMode === 'weekly' ? (weekly ? `${dateLabel(weekly.start)} al ${dateLabel(weekly.end)} · Peru` : 'Semana actual') : 'Total acumulado registrado';
+  $('[data-donor-note]').textContent = donorMode === 'weekly' ? (weekly ? `${dateLabel(weekly.start)} al ${dateLabel(weekly.end)} · Perú` : 'Semana actual') : 'Total acumulado registrado';
   $('[data-weekly-note]').hidden = donorMode !== 'weekly';
   $('[data-weekly-note]').textContent = 'Incrementos desde la primera lectura disponible de esta semana. No incluye saldos anteriores.';
   const global = communityData?.global;
@@ -134,7 +134,7 @@ function renderCommunityRankings() {
     const own = r.circle?.id === 10 && members.find(m => m.nick.normalize('NFKC').toLowerCase() === r.nick.normalize('NFKC').toLowerCase());
     if (own && globalExcluded.has(own.id)) return [];
     const member = own || { nick: r.nick, license: r.license, title: '', goldEffect: false };
-    return [rankingCard(member, r.position, `<p class="ranking-value">Nv ${r.level}</p><p class="ranking-circle">${escapeHtml(r.circle?.name || 'Sin circulo')}</p>`)];
+    return [rankingCard(member, r.position, `<p class="ranking-value">Nv ${r.level}</p><p class="ranking-circle">${escapeHtml(r.circle?.name || 'Sin círculo')}</p>`)];
   }).join('') || '<p class="ranking-empty">Ranking global pendiente de actualizar.</p>';
   $('[data-global-note]').textContent = global?.updatedAt ? new Date(global.updatedAt).toLocaleDateString('es-PE', { timeZone: 'America/Lima' }) : '';
   startPerimeterMist($('[data-donor-ranking]')); startPerimeterMist($('[data-global-ranking]'));
@@ -310,7 +310,7 @@ function wireJoinDialog() {
     }
     const whatsappUrl=buildWhatsAppUrl(nick);
     if (!whatsappUrl||(typeof circleWhatsAppLink!=='function'&&!String(state.settings.whatsappNumber||'').replace(/[^\d]/g,''))) {
-      status.textContent = "El WhatsApp de este circulo aun no esta configurado.";
+      status.textContent = "El WhatsApp de este círculo aún no está configurado.";
       return;
     }
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
@@ -325,16 +325,16 @@ function wireSearch() {
 
 const prizeGuides = {
   personal: { title: "C\u00f3mo reclamar mi premio del c\u00edrculo", steps: [
-    { title: "Busca y abre tu nick", image: "premio-nick.jpg", alt: "Ejemplo de TuNick resaltado en los miembros de MAZINO", text: "Busca tu nombre en Miembros de MAZINO o en los destacados. Haz clic en tu propio nick para abrir tus premios." },
-    { title: "Ingresa con tu clave del circulo", image: "premio-login.jpg", alt: "Formulario de premios con TuNick y una clave de ejemplo oculta", text: "Escribe tu nick y la clave del circulo que te entrego el lider. Pulsa Desbloquear premios. No es la clave de tu cuenta de R2Beat." },
-    { title: "Reclama el premio asignado", image: "premio-reclamar.jpg", alt: "Premio personal de ejemplo y boton Reclamar cupon", text: "Elige tu premio pendiente y pulsa Reclamar cupon. Si no tienes premios pendientes, consulta con el lider." },
-    { title: "Copia el codigo y canjealo en R2Beat", image: "premio-copiar.jpg", alt: "Codigo de ejemplo no valido con Copiar codigo y Ya lo guarde", text: "Pulsa Copiar codigo y usalo en el cupon de R2Beat. Guarda el codigo antes de pulsar Ya lo guarde: despues dejara de aparecer en tu usuario." },
+    { title: "Busca y abre tu nick", image: "premio-nick.jpg", alt: "Ejemplo de TuNick resaltado en los miembros de MAZINO", text: "Pulsa Mis premios en la portada. También puedes buscar tu nombre en Miembros de MAZINO y pulsar tu propio nick." },
+    { title: "Ingresa con tu clave del círculo", image: "premio-login.jpg", alt: "Formulario de premios con TuNick y una clave de ejemplo oculta", text: "Escribe tu nick y la clave del círculo que te entregó el líder. Pulsa Desbloquear premios. No es la clave de tu cuenta de R2Beat." },
+    { title: "Reclama el premio asignado", image: "premio-reclamar.jpg", alt: "Premio personal de ejemplo y botón Reclamar cupón", text: "Elige tu premio pendiente y pulsa Reclamar cupón. Si no tienes premios pendientes, consulta con el líder." },
+    { title: "Copia el código y canjéalo en R2Beat", image: "premio-copiar.jpg", alt: "Código de ejemplo no válido con Copiar código y Ya lo guardé", text: "Pulsa Copiar código y úsalo en el cupón de R2Beat. Guarda el código antes de pulsar Ya lo guardé: después dejará de aparecer en tu usuario." },
   ] },
   flash: { title: "C\u00f3mo participar en eventos rel\u00e1mpago", steps: [
-    { title: "Abre el nick del anfitrion", image: "evento-anfitrion.jpg", alt: "Nick Lider resaltado como anfitrion de un evento de ejemplo", text: "Haz clic en el nick que anuncio el organizador del evento. Puede ser el lider u otro anfitrion; no tiene que ser tu propio nick." },
-    { title: "Identificate con tu propia cuenta", image: "premio-login.jpg", alt: "Ingreso con TuNick y tu clave del circulo, no con la cuenta del anfitrion", text: "Ingresa tu propio nick y tu clave del circulo. No uses la cuenta del anfitrion. Asi el premio quedara registrado a tu nombre." },
-    { title: "Espera la apertura y escribe la clave del evento", image: "evento-clave.jpg", alt: "Evento abierto de ejemplo con el campo Clave de este evento y Reclamar premio relampago", text: "Busca el evento y revisa su hora de apertura, mostrada en hora de Peru. Cuando abra, escribe la clave del evento compartida por el organizador y pulsa Reclamar premio relampago. Es distinta de tu clave del circulo." },
-    { title: "Reclama y guarda tu premio", image: "premio-copiar.jpg", alt: "Premio de ejemplo con codigo para copiar y guardar", text: "Si alcanzaste un premio, copia y guarda el codigo para usarlo en R2Beat. Los premios se entregan por orden de reclamo hasta agotarse. Si ya terminaron, veras los ganadores del evento." },
+    { title: "Abre el nick del anfitrión", image: "evento-anfitrion.jpg", alt: "Nick Lider resaltado como anfitrion de un evento de ejemplo", text: "Haz clic en el nick que anunció el organizador del evento. Puede ser el líder u otro anfitrion; no tiene que ser tu propio nick." },
+    { title: "Identifícate con tu propia cuenta", image: "premio-login.jpg", alt: "Ingreso con TuNick y tu clave del círculo, no con la cuenta del anfitrión", text: "Ingresa tu propio nick y tu clave del círculo. No uses la cuenta del anfitrión. Así el premio quedará registrado a tu nombre." },
+    { title: "Espera la apertura y escribe la clave del evento", image: "evento-clave.jpg", alt: "Evento abierto de ejemplo con el campo Clave de este evento y Reclamar premio relámpago", text: "Busca el evento y revisa su hora de apertura, mostrada en hora de Perú. Cuando abra, escribe la clave del evento compartida por el organizador y pulsa Reclamar premio relámpago. Es distinta de tu clave del círculo." },
+    { title: "Reclama y guarda tu premio", image: "premio-copiar.jpg", alt: "Premio de ejemplo con código para copiar y guardar", text: "Si alcanzaste un premio, copia y guarda el código para usarlo en R2Beat. Los premios se entregan por orden de reclamo hasta agotarse. Si ya terminaron, verás los ganadores del evento." },
   ] },
 };
 let currentGuide = "personal";
@@ -343,7 +343,7 @@ let guideTrigger = null;
 
 function updateGuideContact() {
   const phone = String(state.settings?.whatsappNumber || "").replace(/[^\d]/g, "");
-  const whatsappUrl=typeof circleWhatsAppLink==='function'?circleWhatsAppLink(state.settings,'____',true):phone?`https://wa.me/${phone}?text=${encodeURIComponent("Hola, soy integrante de MAZINO. Mi nick en R2Beat es: ____. Necesito mi clave del circulo para reclamar mis premios.")}`:'';
+  const whatsappUrl=typeof circleWhatsAppLink==='function'?circleWhatsAppLink(state.settings,'____',true):phone?`https://wa.me/${phone}?text=${encodeURIComponent("Hola, soy integrante de MAZINO. Mi nick en R2Beat es: ____. Necesito mi clave del círculo para reclamar mis premios.")}`:'';
   const link = $("[data-guide-contact]");
   link.hidden = !whatsappUrl;
   $("[data-guide-no-contact]").hidden = Boolean(whatsappUrl);
@@ -431,5 +431,5 @@ wireRcoinGuide();
 wireFloatingButton();
 $("[data-year]").textContent = new Date().getFullYear();
 loadPublic().catch(() => {
-  document.body.insertAdjacentHTML("afterbegin", `<p class="load-error">No se pudo cargar la informacion de MAZINO.</p>`);
+  document.body.insertAdjacentHTML("afterbegin", `<p class="load-error">No se pudo cargar la información de MAZINO.</p>`);
 });

@@ -39,20 +39,20 @@ async function initializePublicSpaces(service) {
   window.mazinoSpaceBrand={...current,spaceId:current.id,revision:current.version||1};
   appearance(trigger,current);fillIcon(root.querySelector('[data-circle-current-icon]'),current);
   root.querySelector('[data-circle-current-name]').textContent=current.name;
-  trigger.setAttribute('aria-label',`Cambiar de circulo o grupo. Actual: ${current.name}`);
+  trigger.setAttribute('aria-label',`Cambiar de círculo o grupo. Actual: ${current.name}`);
   tabs.replaceChildren(...spaces.map(space=>{
     const button=document.createElement('button');button.type='button';button.className='circle-tab';
     appearance(button,space);
     if(space.id===window.mazinoSpaceId)button.setAttribute('aria-current','page');
     const icon=document.createElement('span');icon.className='circle-tab-icon';fillIcon(icon,space);
     const name=document.createElement('span');name.className='circle-tab-name';name.textContent=space.name;
-    const description=document.createElement('small');description.textContent=space.id===window.mazinoSpaceId?'Estas aqui':space.kind==='group'?'Grupo de invitados':'Circulo de R2Beat';
+    const description=document.createElement('small');description.textContent=space.id===window.mazinoSpaceId?'Estás aquí':space.kind==='group'?'Grupo de invitados':'Círculo de R2Beat';
     const text=document.createElement('span');text.className='circle-option-text';text.append(name,description);
     button.append(icon,text);
     button.addEventListener('click',()=>{
       if(space.id===window.mazinoSpaceId){closeMenu();return;}
       try{if(space.id==='main')sessionStorage.removeItem('mazino-selected-circle');else sessionStorage.setItem('mazino-selected-circle',space.id);closeMenu();location.reload();}
-      catch{status.textContent='Permite el almacenamiento de sesion en tu navegador para cambiar de circulo.';}
+      catch{status.textContent='Permite el almacenamiento de sesión en tu navegador para cambiar de círculo.';}
     });
     return button;
   }));

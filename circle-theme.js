@@ -23,8 +23,8 @@ function circleContactSettings(settings,branding) {
   const legacyPhone=String(settings.whatsappNumber||'').replace(/[^\d]/g,'');
   result.whatsappUrl=circleWhatsAppUrl(typeof brand?.whatsappUrl==='string'?brand.whatsappUrl:legacyPhone?'https://wa.me/'+legacyPhone:'');
   result.contactMode=['join','contact','hidden'].includes(brand?.contactMode)?brand.contactMode:window.mazinoSpaceKind==='group'?'contact':'join';
-  result.contactName=brand?.name||settings.siteName||'este circulo';
-  if(result.contactMode==='contact'){result.joinButtonText='CONTACTAR AL LIDER';result.joinEnabled=!!result.whatsappUrl;}
+  result.contactName=brand?.name||settings.siteName||'este círculo';
+  if(result.contactMode==='contact'){result.joinButtonText='CONTACTAR AL LÍDER';result.joinEnabled=!!result.whatsappUrl;}
   else {result.joinEnabled=!!result.whatsappUrl&&settings.joinEnabled;if(window.mazinoSpaceKind==='group')result.joinButtonText='UNIRME AL GRUPO';}
   if(result.contactMode==='hidden')result.joinEnabled=false;
   return result;
@@ -34,7 +34,7 @@ function circleWhatsAppLink(settings,nick,help=false) {
   const value=typeof settings?.whatsappUrl==='string'?settings.whatsappUrl:phone?'https://wa.me/'+phone:'';
   const safe=circleWhatsAppUrl(value);if(!safe)return '';
   const url=new URL(safe);if(url.hostname==='chat.whatsapp.com')return safe;
-  const name=settings.contactName||settings.siteName||'este circulo';
+  const name=settings.contactName||settings.siteName||'este círculo';
   const template=help?'Hola, soy integrante de [CIRCULO]. Mi nick en R2Beat es: [NICK]. Necesito mi clave del circulo para reclamar mis premios.':url.searchParams.get('text')||((window.mazinoSpaceId||'main')==='main'&&settings.whatsappTemplate?settings.whatsappTemplate:settings.contactMode==='contact'?'Hola, quiero contactar al lider de [CIRCULO]. Mi nick de R2Beat es: [NICK].':'Hola, quiero unirme a [CIRCULO]. Mi nick de R2Beat es: [NICK].');
   url.searchParams.set('text',template.replaceAll('[NICK]',()=>nick).replaceAll('[CIRCULO]',()=>name));return url.href;
 }

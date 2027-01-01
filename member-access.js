@@ -12,7 +12,7 @@ let refreshMemberAccess, openMemberAccessLink;
   const requestForNick = () => pending && String(pending.nick).normalize('NFKC').trim().toLowerCase() === String(rewardDialog.querySelector('[data-prize-login]').nick.value).normalize('NFKC').trim().toLowerCase();
   const valid = (version, session) => rewardDialog.open && revision === version && rewardSession?.token === session;
   async function accessApi(action, body) {
-    if (!rewardApi) throw new Error('El servicio de acceso aun no esta disponible.');
+    if (!rewardApi) throw new Error('El servicio de acceso aún no está disponible.');
     const response = await fetch(typeof spaceApiUrl==='function'?spaceApiUrl(`${rewardApi}/api/access/${action}`):`${rewardApi}/api/access/${action}`, { method: 'POST', cache: 'no-store', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
     const result = await response.json();
     if (!response.ok) throw Object.assign(new Error(result.error || 'No se pudo consultar tu solicitud.'), {status:response.status});
@@ -46,7 +46,7 @@ let refreshMemberAccess, openMemberAccessLink;
       const result = await accessApi('status',{token});
       if (!valid(version,undefined) || pending?.token !== token) return;
       pending = {...result,token}; save();
-      message(result.status === 'approved' ? `Identidad aprobada. Crea tu clave antes de ${new Date(result.expiresAt).toLocaleTimeString('es-PE',{timeZone:'America/Lima'})} (Peru).` : 'Pendiente: envia el codigo desde tu personaje y espera la verificacion del lider o sublider.');
+      message(result.status === 'approved' ? `Identidad aprobada. Crea tu clave antes de ${new Date(result.expiresAt).toLocaleTimeString('es-PE',{timeZone:'America/Lima'})} (Perú).` : 'Pendiente: envía el código desde tu personaje y espera la verificación del líder o sublíder.');
     } catch (error) {
       if (!valid(version,undefined)) return;
       if (error.status === 409) { pending = null; save(); }
@@ -63,7 +63,7 @@ let refreshMemberAccess, openMemberAccessLink;
     try {
       const result = await accessApi('request',purpose === 'recover' ? {nick,purpose} : {nick});
       if (!valid(version,undefined)) return;
-      pending = result; save(); clearPasswords(); message(purpose === 'recover' ? 'Envia el codigo desde tu personaje en R2Beat. Espera la aprobacion para crear tu nueva clave. Tu clave actual sigue vigente.' : 'Envia el codigo en el juego. Nadie debe pedirte tu contraseña de R2Beat.');
+      pending = result; save(); clearPasswords(); message(purpose === 'recover' ? 'Envía el código desde tu personaje en R2Beat. Espera la aprobación para crear tu nueva clave. Tu clave actual sigue vigente.' : 'Envía el código en el juego. Nadie debe pedirte tu contraseña de R2Beat.');
     } catch (error) { if (valid(version,undefined)) message(error.message); }
     finally { busy = false; render(); }
   }
@@ -71,7 +71,7 @@ let refreshMemberAccess, openMemberAccessLink;
   node('recover').addEventListener('click',() => start('recover'));
   node('check').addEventListener('click',check);
   node('forget').addEventListener('click',() => { revision++; pending = null; save(); clearPasswords(); message('Solicitud olvidada en este dispositivo. Si hace falta, puedes crear otra.'); render(); });
-  node('change').addEventListener('click',() => { if (!rewardSession || busy) return; revision++; changing = true; clearPasswords(); message('Al guardar se cerraran tus sesiones de premios. Tu acceso de sublider, si tienes uno, sigue igual.'); render(); form.currentPassword.focus(); });
+  node('change').addEventListener('click',() => { if (!rewardSession || busy) return; revision++; changing = true; clearPasswords(); message('Al guardar se cerrarán tus sesiones de premios. Tu acceso de sublíder, si tienes uno, sigue igual.'); render(); form.currentPassword.focus(); });
   node('cancel').addEventListener('click',() => { revision++; changing = false; clearPasswords(); if (pending?.status === 'approved') { pending = null; save(); } message(''); render(); });
   form.addEventListener('submit',async event => {
     event.preventDefault(); if (busy) return;
@@ -87,7 +87,7 @@ let refreshMemberAccess, openMemberAccessLink;
       if (!valid(version,session)) return;
       if (ownChange) { rewardSession = null; saveRewardSession(); }
       pending = null; save(); changing = false; clearPasswords(); renderRewardIdentity();
-      message(recovering ? 'Acceso recuperado. Se cerraron tus sesiones anteriores de premios. Inicia sesion con tu nueva clave.' : 'Clave guardada. Ahora inicia sesion con tu nueva clave.');
+      message(recovering ? 'Acceso recuperado. Se cerraron tus sesiones anteriores de premios. Inicia sesión con tu nueva clave.' : 'Clave guardada. Ahora inicia sesión con tu nueva clave.');
       rewardDialog.querySelector('[data-prize-login] [name="password"]').value = '';
       rewardDialog.querySelector('[data-prize-login] [name="password"]').focus();
     } catch (error) { if (valid(version,session)) { clearPasswords(); message(error.message); } }
