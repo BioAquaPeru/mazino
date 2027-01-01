@@ -171,7 +171,7 @@ function renderRewardAssignments() {
   if (status === "winners") visible.sort((a, b) => (b.claimed_at || 0) - (a.claimed_at || 0));
   $("[data-assignment-count]").textContent = `${visible.length} ${status === "winners" ? "premios de eventos" : "entregas"} | ${visible.filter((coupon) => coupon.status === "assigned").length} pendientes | ${visible.filter((coupon) => coupon.status === "claimed").length} reclamadas`;
   const empty = eventId && !deliveries.some((c) => c.event_id === eventId && c.status === "claimed") ? "Aun no hay ganadores registrados en este evento." : "No hay entregas con estos filtros.";
-  const html = visible.map((coupon) => `<tr><td><button class="member-profile-link" type="button" data-member-profile="${escapeHtml(rewardAssignmentRecipient(coupon))}">${escapeHtml(coupon.winnerNick || coupon.assignedNick || rewardAdminState.members.find((member) => member.id === rewardAssignmentRecipient(coupon))?.nick || "Integrante retirado")}</button></td><td>${typeof ownerCouponImageMarkup === 'function' ? ownerCouponImageMarkup(coupon) : ''}${escapeHtml(coupon.label)}</td><td>${escapeHtml(coupon.event_id ? eventNames.get(coupon.event_id) || "Evento anterior" : "Personal")}</td><td>${coupon.status === "assigned" ? "Asignado - pendiente de reclamar" : "Reclamado"}</td><td><code>${escapeHtml(coupon.code)}</code></td><td>${rewardTime(coupon.claimed_at)}</td><td><button class="mini-button" type="button" data-tracking-coupon="${escapeHtml(coupon.id)}">Ver recorrido</button>${coupon.status === "assigned" && coupon.assigned_member_id && !coupon.event_id ? `<button class="mini-button" type="button" data-unassign-coupon="${escapeHtml(coupon.id)}">Quitar premio</button>` : '<span class="muted">Ya reclamado</span>'}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">${empty}</td></tr>`;
+  const html = visible.map((coupon) => `<tr><td><button class="member-profile-link" type="button" data-member-profile="${escapeHtml(rewardAssignmentRecipient(coupon))}">${escapeHtml(coupon.winnerNick || coupon.assignedNick || rewardAdminState.members.find((member) => member.id === rewardAssignmentRecipient(coupon))?.nick || "Integrante retirado")}</button></td><td>${typeof ownerCouponImageMarkup === 'function' ? ownerCouponImageMarkup(coupon) : ''}${escapeHtml(coupon.label)}</td><td>${escapeHtml(coupon.event_id ? eventNames.get(coupon.event_id) || "Evento anterior" : "Personal")}</td><td>${coupon.status === "assigned" ? "Asignado - pendiente de reclamar" : "Reclamado"}</td><td>${rewardCodeMarkup(coupon)}</td><td>${rewardTime(coupon.claimed_at)}</td><td><button class="mini-button" type="button" data-tracking-coupon="${escapeHtml(coupon.id)}">Ver recorrido</button>${coupon.status === "assigned" && coupon.assigned_member_id && !coupon.event_id ? `<button class="mini-button" type="button" data-unassign-coupon="${escapeHtml(coupon.id)}">Quitar premio</button>` : '<span class="muted">Ya reclamado</span>'}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">${empty}</td></tr>`;
   if ($('[data-assignment-table]').innerHTML !== html) $('[data-assignment-table]').innerHTML = html;
   if (typeof hydrateOwnerCouponImages === 'function') hydrateOwnerCouponImages();
 }
@@ -300,7 +300,7 @@ function renderRewardAdmin() {
   $("[data-coupon-select-all]").checked = false;
   $("[data-coupon-table]").innerHTML = visible.map((coupon) => `
     <tr><td><input type="checkbox" aria-label="Seleccionar cupon" data-coupon-id="${escapeHtml(coupon.id)}" ${coupon.status === "claimed" || coupon.status === "archived" || coupon.event_id ? "disabled" : ""} /></td>
-    <td><code>${escapeHtml(coupon.code)}</code></td><td>${typeof ownerCouponImageMarkup === 'function' ? ownerCouponImageMarkup(coupon) : ''}<form data-coupon-name-form="${escapeHtml(coupon.id)}"><input name="label" aria-label="Nombre del premio" value="${escapeHtml(coupon.label)}" maxlength="80" required /><button class="mini-button" type="submit">Guardar nombre</button></form></td><td>${rewardStates[coupon.status] || "-"}</td>
+    <td>${rewardCodeMarkup(coupon)}</td><td>${typeof ownerCouponImageMarkup === 'function' ? ownerCouponImageMarkup(coupon) : ''}<form data-coupon-name-form="${escapeHtml(coupon.id)}"><input name="label" aria-label="Nombre del premio" value="${escapeHtml(coupon.label)}" maxlength="80" required /><button class="mini-button" type="submit">Guardar nombre</button></form></td><td>${rewardStates[coupon.status] || "-"}</td>
     <td>${escapeHtml(coupon.winnerNick || coupon.assignedNick || rewardAdminState.events.find((event) => event.id === coupon.event_id)?.title || (coupon.staff_owner_id ? `Cupo: ${rewardAdminState.members.find((m) => m.id === coupon.staff_owner_id)?.nick || "Sublider"}` : "-"))}</td><td>${rewardTime(coupon.claimed_at)}</td>
     <td><button class="mini-button" type="button" data-admin-copy-coupon="${escapeHtml(coupon.id)}">Copiar</button></td></tr>`).join("") || '<tr><td colspan="7" class="muted">Sin cupones con estos filtros.</td></tr>';
   $("[data-reward-events-table]").innerHTML = rewardAdminState.events.map((event) => {
@@ -335,6 +335,34 @@ async function rewardAdminAction(action, body) {
     if (revision === rewardAdminRevision) await refreshAdminPrizes();
     return result;
   } finally { rewardAdminBusy = false; }
+}
+
+// Codes stay out of the page until the owner asks for one; any refresh hides them again.
+function rewardCodeMarkup(coupon) {
+  return `<span class="coupon-code"><code data-coupon-code>••••••••</code><button class="mini-button" type="button" data-reveal-coupon="${escapeHtml(coupon.id)}" aria-label="Ver código de ${escapeHtml(coupon.label)}" aria-pressed="false">Ver</button></span>`;
+}
+
+function toggleRewardCode(button) {
+  const coupon = rewardAdminState.coupons.find((entry) => entry.id === button.dataset.revealCoupon);
+  if (!coupon) return;
+  const show = button.getAttribute("aria-pressed") !== "true";
+  button.parentElement.querySelector("[data-coupon-code]").textContent = show ? coupon.code : "••••••••";
+  button.textContent = show ? "Ocultar" : "Ver";
+  button.setAttribute("aria-pressed", String(show));
+  button.setAttribute("aria-label", `${show ? "Ocultar" : "Ver"} código de ${coupon.label}`);
+}
+
+function confirmSelectedCoupons(couponIds, question, consequence) {
+  const chosen = new Set(couponIds), items = new Map();
+  const coupons = rewardAdminState.coupons.filter((coupon) => chosen.has(coupon.id));
+  for (const coupon of coupons) {
+    const owner = coupon.assignedNick || (coupon.staff_owner_id ? `cupo de ${rewardAdminState.members.find((member) => member.id === coupon.staff_owner_id)?.nick || "un sublíder"}` : "");
+    const name = coupon.label + (owner ? ` (${owner})` : "");
+    items.set(name, (items.get(name) || 0) + 1);
+  }
+  const lines = [...items].slice(0, 10).map(([name, count]) => `${count} × ${name}`);
+  if (items.size > 10) lines.push(`y ${items.size - 10} premios más`);
+  return confirm(`${question} ${coupons.length} ${coupons.length === 1 ? "cupón" : "cupones"}?\n\n${lines.join("\n")}\n\n${consequence}`);
 }
 
 function selectedRewardCoupons(requiredStatus) {
@@ -510,6 +538,8 @@ $("[data-rewards-subsection=\"events\"]").addEventListener("toggle", (event) => 
 $("[data-rewards-subsection=\"access\"]").addEventListener("toggle", (event) => { if (!event.target.open) clearRewardCredential(); });
 
 document.addEventListener("click", async (event) => {
+  const reveal = event.target.closest("[data-reveal-coupon]");
+  if (reveal?.hasAttribute("data-reveal-coupon")) { toggleRewardCode(reveal); return; }
   const button = event.target.closest("[data-reward-password],[data-reward-disable],[data-reward-sync],[data-coupon-assign],[data-coupon-release],[data-unassign-coupon],[data-coupon-archive],[data-admin-copy-coupon],[data-close-reward-event],[data-view-event-key],[data-reward-copy-secret],[data-reward-clear-secret],[data-event-winners]");
   if (!button || rewardAdminBusy) return;
   button.disabled = true;
@@ -579,9 +609,15 @@ document.addEventListener("click", async (event) => {
       $("[data-delivery-status]").textContent = message;
       rewardStatus(message);
     } else if (button.hasAttribute("data-coupon-release")) {
-      await rewardAdminAction("release", { couponIds: selectedRewardCoupons("assigned") }); rewardStatus("Asignacion retirada de los cupones pendientes.");
+      const couponIds = selectedRewardCoupons("assigned");
+      if (!confirmSelectedCoupons(couponIds, "¿Quitar la asignación de", "Los integrantes dejarán de ver estos premios. Los cupones volverán a estar disponibles.")) return;
+      const result = await rewardAdminAction("release", { couponIds });
+      rewardStatus(`Asignación retirada de ${result.changed} de ${couponIds.length} cupones.`);
     } else if (button.hasAttribute("data-coupon-archive")) {
-      await rewardAdminAction("archive", { couponIds: selectedRewardCoupons("available") }); rewardStatus("Cupones archivados.");
+      const couponIds = selectedRewardCoupons("available");
+      if (!confirmSelectedCoupons(couponIds, "¿Archivar", "Ya no se podrán entregar y el panel no tiene opción para recuperarlos. El historial se conserva.")) return;
+      const result = await rewardAdminAction("archive", { couponIds });
+      rewardStatus(`${result.changed} de ${couponIds.length} cupones archivados.`);
     }
   } catch (error) {
     rewardStatus(error.message);
