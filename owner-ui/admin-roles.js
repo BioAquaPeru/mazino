@@ -7,7 +7,7 @@
   const hint = $('[data-role-hint]'), save = $('[data-role-save]'), createKey = $('[data-staff-password]'), viewKey = $('[data-staff-reveal]');
   const presets = {
     admin: { powers: staffPermissions, daily: 50, weekly: 200, enabled: true, managePrizes: true },
-    leader: { powers: ['can_assign', 'can_events'], daily: 5, weekly: 20, enabled: false, managePrizes: false },
+    leader: { powers: ['can_assign', 'can_events', 'can_access'], daily: 5, weekly: 20, enabled: false, managePrizes: false },
   };
   const account = () => staffState.accounts.find(entry => entry.member_id === $('[data-staff-member]').value);
   const roleOf = entry => !entry ? '' : entry.can_admin_prizes ? 'admin' : 'leader';
