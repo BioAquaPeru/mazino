@@ -260,6 +260,15 @@ async function loadPublic() {
       latest = data; show(data);
       try { localStorage.setItem(PUBLIC_SNAPSHOT_KEY, JSON.stringify(data)); } catch { /* Private mode and full storage must not break the page. */ }
     };
+    // GitHub's 10-minute schedule can lag for hours. Visitors wake the same public sync; the server allows one per period.
+    let wokenAt = 0;
+    const wake = async () => {
+      const now = Date.now();
+      if (document.hidden || now - wokenAt < 600000 || now - snapshotVersion(latest) < 600000) return false;
+      wokenAt = now;
+      try { return (await fetch(`${service}/api/roster-sync`, { cache: 'no-store', signal: AbortSignal.timeout(45000) })).ok; }
+      catch { return false; }
+    };
     const refresh = async () => {
       if (refreshing) return;
       refreshing = true;
@@ -268,6 +277,7 @@ async function loadPublic() {
         if (response.ok) accept(publicSnapshot(await response.json()));
       } catch { /* Keep the last verified version on timeouts, errors and malformed replies. */ }
       finally { refreshing = false; }
+      wake().then(ok => { if (ok) return refresh(); });
     };
     // A new device checks the live service before displaying the static backup.
     if (typeof startCommunity === 'function') startCommunity(service);
