@@ -17,7 +17,12 @@ const adminWorkflows = [
     ["import", "Cargar cupones", "Cargar cupones"],
   ] },
   { id: "events", title: "Eventos", tasks: [["events", "Crear y administrar"], ["winners", "Ganadores"]] },
-  { id: "donations", title: "Donaciones", tasks: [["donations", "Resultados"], ["donationMembers", "Integrantes y cambios"], ["donationUpload", "Cargar totales"], ["donationCaptureBlocks", "Cargas por captura"], ["donationGoal", "Grupos y metas"], ["donationGoals", "Metas y responsables"], ["donationHistory", "Historial"], ["donationImports", "Cargas anteriores"], ["donationRankings", "Exclusiones de tops"]] },
+  { id: "donations", title: "Donaciones", tasks: [
+    ["donations", "Quién cumplió", "Resultados"], ["donationHistory", "Historial", "Resultados"],
+    ["donationUpload", "Cargar totales", "Cargar"], ["donationCaptureBlocks", "Cargas por captura", "Cargar"], ["donationImports", "Cargas anteriores", "Cargar"],
+    ["donationGoal", "Grupos y metas", "Metas"], ["donationGoals", "Metas y responsables", "Metas"],
+    ["donationMembers", "Integrantes y cambios", "Integrantes"], ["donationRankings", "Exclusiones de tops", "Integrantes"],
+  ] },
   { id: "staff", title: "Sublideres", tasks: [["staff", "Accesos y permisos"], ["pool", "Enviar cupos a círculos"], ["transfers", "Traspasos"], ["audit", "Actividad"]] },
   { id: "spaces", title: "Circulos y grupos", tasks: [["spaces", "Agregar y administrar"]] },
   { id: "settings", title: "Configuracion", tasks: [["settings", "Pagina principal"], ["circle", "Nivel y EXP del circulo"], ["sync", "Sincronizacion"], ["github", "Publicacion"], ["security", "Acceso y seguridad"]] },
@@ -111,6 +116,7 @@ function selectAdminSection(name) {
   const tasks = allTasks.filter(([, , group], index) => !group || allTasks.findIndex(task => task[2] === group) === index)
     .map(([id, label, group]) => button(id, group || label, group ? group === activeGroup : id === name)).join("");
   if ($('[data-admin-task-navigation]').innerHTML !== tasks) $('[data-admin-task-navigation]').innerHTML = tasks;
+  $('[data-admin-task-navigation]').setAttribute("data-grouped", String(Boolean(activeGroup)));
   const siblings = activeGroup ? allTasks.filter(task => task[2] === activeGroup) : [];
   const subtasks = siblings.length > 1 ? siblings.map(([id, label]) => button(id, label, id === name)).join("") : "";
   const subNavigation = $('[data-admin-subtask-navigation]');

@@ -23,10 +23,10 @@
 .admin-subtask-navigation button { min-height: 40px; padding: 8px 16px; border: 1px solid #4b3a42; border-radius: 999px; background: transparent; color: #d6c9cf; font: inherit; font-size: 14px; cursor: pointer; }
 .admin-subtask-navigation button:hover { background: #231b1e; color: #fff; }
 .admin-subtask-navigation button[aria-current="page"] { border-color: #ff647b; background: #3a1f29; color: #fff; }
-.admin-body .admin-task-navigation button[data-admin-open="prizes"], .admin-body .admin-task-navigation button[data-admin-open="prizes"] ~ button { font-size: 16px; font-weight: 700; padding: 12px 18px; }
+.admin-body .admin-task-navigation[data-grouped="true"] button { font-size: 16px; font-weight: 700; padding: 12px 18px; }
 @media (max-width: 600px) {
-  .admin-body .admin-task-navigation:has(> [data-admin-open="prizes"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-body .admin-task-navigation button[data-admin-open="prizes"], .admin-body .admin-task-navigation button[data-admin-open="prizes"] ~ button { padding: 10px 8px; min-height: 46px; }
+  .admin-body .admin-task-navigation[data-grouped="true"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-body .admin-task-navigation[data-grouped="true"] button { padding: 10px 8px; min-height: 46px; }
   .admin-subtask-navigation button { flex: 1 1 auto; min-height: 44px; padding: 8px 12px; }
 }
 .admin-nav-caption { color: #a99ba2; font-size: 11px; text-transform: uppercase; padding: 24px 10px 8px; }
