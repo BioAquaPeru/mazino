@@ -346,6 +346,12 @@
     const selected = field("goal").value;
     field("goal").innerHTML = '<option value="">Consulta entre fechas</option>' + result.goals.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.title)} (${g.start_on} al ${g.end_on})</option>`).join("");
     if (result.goals.some(g => g.id === selected)) field("goal").value = selected;
+    // Open on the goal in progress; otherwise an arbitrary date range shows everyone as "Sin datos".
+    else if (!goalOpened && typeof limaToday === "function") {
+      const today = limaToday(), current = result.goals.filter(g => g.start_on <= today && g.end_on >= today).sort((a, b) => a.end_on.localeCompare(b.end_on))[0];
+      if (current) { field("goal").value = current.id; field("start").value = current.start_on; field("end").value = current.end_on; field("target").value = current.target; }
+    }
+    goalOpened = true;
     field("goal-rows").innerHTML = result.goals.map(g => `<tr><td>${escapeHtml(g.title)}</td><td>${g.start_on}</td><td>${g.end_on}</td><td>${number(g.target)}</td><td>${escapeHtml(g.creator_nick || "Administrador")}</td><td>${escapeHtml(staffTime(g.created_at))}</td><td><div class="editor-actions"><button type="button" class="mini-button" data-donation-view-goal="${escapeHtml(g.id)}"${busy ? " disabled" : ""}>Ver resultados</button><button type="button" class="mini-button danger" aria-label="Eliminar meta ${escapeHtml(g.title)}" data-donation-delete-goal="${escapeHtml(g.id)}"${busy ? " disabled" : ""}><img src="/assets/admin/close.svg" width="16" height="16" alt="" />Eliminar meta</button></div></td></tr>`).join("") || '<tr><td colspan="7" class="muted">Todavia no hay metas creadas.</td></tr>';
     field("import-rows").innerHTML = result.imports.map(r => `<tr><td>${escapeHtml(staffTime(r.created_at))}</td><td>${r.reading_on}</td><td>${escapeHtml(r.actor_nick || "Administrador")}</td><td>${r.changes.length}</td><td>${escapeHtml(r.note || "-")}</td><td><details><summary>Ver cambios</summary>${r.changes.map(c => `<p>${escapeHtml(c.nick)}: ${c.oldTotal == null ? "Nuevo" : number(c.oldTotal)} &rarr; ${number(c.total)} (${labels[c.status] || "Revision"})</p>`).join("")}</details></td></tr>`).join("") || '<tr><td colspan="6" class="muted">Todavia no hay cargas registradas.</td></tr>';
     goalFields();
@@ -465,6 +471,24 @@
     field("preview-summary").textContent = `${plan.changed} para guardar | ${plan.unchanged} ya registrados | ${plan.errors.length} errores`;
     field("preview-rows").innerHTML = plan.entries.map(r => `<tr><td>${escapeHtml(r.nick)}${r.nickChanged ? "<br>Nick actualizado por ID" : ""}</td><td>${number(r.previous)}</td><td>${number(r.total)}</td><td>${r.delta == null ? "Inicio del seguimiento" : number(r.delta)}</td><td><span class="donation-state ${r.status}">${labels[r.status]}</span>${r.status === "correction" ? `<br>Reemplaza ${number(r.oldTotal)} de esta fecha` : ""}${r.error ? `<br>${escapeHtml(r.error)}` : ""}${r.needsPeriodConfirmation ? `<button class="mini-button" type="button" data-donation-period="${escapeHtml(r.memberId)}">Confirmar nueva base</button>` : ""}</td></tr>`).join("");
   }
+  // One-tap groups over the rows already received. "Nada" and "parcial" are not separate states on the server.
+  const unmet = row => row.status === 'shortfall' || row.status === 'progress';
+  const quickGroups = {
+    all: { label: 'Todos', match: () => true },
+    fulfilled: { label: 'Llegaron a la meta', match: row => row.status === 'fulfilled' },
+    partial: { label: 'Donaron, pero les falta', match: row => unmet(row) && row.donated > 0 },
+    none: { label: 'No donaron', match: row => unmet(row) && !(row.donated > 0) },
+    missing: { label: 'Sin datos', match: row => row.status === 'missing' },
+  };
+  let quickGroup = 'all', quickResult = null, goalOpened = false;
+  const quickRows = () => quickResult ? quickResult.entries.filter(quickGroups[quickGroup].match) : [];
+  function renderQuick() {
+    const box = field('quick');
+    if (!box) return;
+    const counts = Object.fromEntries(Object.entries(quickGroups).map(([id, group]) => [id, quickResult ? quickResult.entries.filter(group.match).length : null]));
+    box.innerHTML = Object.entries(quickGroups).map(([id, group]) => `<button type="button" data-donation-quick-group="${id}" aria-pressed="${id === quickGroup}"><strong>${counts[id] ?? '-'}</strong><span>${group.label}</span></button>`).join('');
+    field('copy-names').disabled = !quickRows().length;
+  }
   async function report(options = {}) {
     const revision = ++reportRevision, session = context;
     if (!visible()) return;
@@ -473,11 +497,13 @@
     try {
       const result = await call('report', filters);
       if (revision !== reportRevision || session !== context || !visible() || JSON.stringify(filters) !== JSON.stringify(reportFilters())) return;
-      imageReport=result;
+      quickResult=result;renderQuick();
+      const shown=field('quick')?quickRows():result.entries;
+      imageReport={...result,entries:shown};
       const selectedGroup=field('group-filter').value;field('group-filter').innerHTML='<option value="all">Todos los grupos</option><option value="none">Sin grupo</option>'+(result.groups||[]).map(g=>`<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join('');field('group-filter').value=selectedGroup;
       for (const name of ["fulfilled", "shortfall", "progress", "missing"]) field(name).textContent = result.counts[name];
-      field("report-status").textContent = `${result.start} al ${result.end} | ${result.goalId?'Meta general: '+number(result.target)+'; se aplican las individuales':'Meta de consulta: '+number(result.target)} | ${result.entries.length} de ${result.total} integrantes${field("filter").value !== "all" ? ` | Filtro: ${labels[field("filter").value]}` : ""}`;
-      field("report-rows").innerHTML = result.entries.map(r => `<tr><td>${escapeHtml(r.nick)}<p>${escapeHtml(r.groupName||"Sin grupo")} · ${escapeHtml(r.targetSource||"General")}</p>${result.notes?.[r.memberId] ? `<p style="color:${result.notes[r.memberId].mark === "red" ? "#ff7d8c" : result.notes[r.memberId].mark === "yellow" ? "#ffe182" : "inherit"}">${result.notes[r.memberId].mark === "red" ? "Lo retire" : result.notes[r.memberId].mark === "yellow" ? "En observacion" : ""} ${escapeHtml(result.notes[r.memberId].observation || "")}</p>` : ""}<br><span class="muted">${memberships[r.membership] || (r.active ? "En el circulo" : "Retirado")}</span>${r.zeroFromEntry ? `<p>Nuevo ingreso: inicio en 0 desde ${r.effectiveStart}</p>` : r.baselineObservedOn ? `<p>Seguimiento desde base observada: ${r.baselineObservedOn}</p>` : r.joinedDuring ? `<p>Cuenta desde su ingreso: ${r.effectiveStart}</p>` : ''}</td><td>${number(r.initialTotal)}${r.initialTotal != null ? `<br><small>${r.effectiveStart || result.start}</small>` : ""}</td><td>${number(r.finalTotal)}${r.lastOn ? `<br><small>${r.lastOn}</small>` : ""}</td><td>${number(r.donated)}</td><td>Meta: ${number(r.target??result.target)}<br>Le falta: ${number(r.remaining)}</td><td><span class="donation-state ${r.status}">${labels[r.status]}</span>${r.identityPending ? '<br>Confirma su identidad en Integrantes y cambios' : r.periodChanged ? "<br>Reincorporacion: consulta cada periodo por separado" : r.missingStart ? "<br>Falta revision inicial" : r.missingEnd ? r.status === "fulfilled" ? "<br>Meta alcanzada antes del cierre" : "<br>Falta revision final" : ""}</td><td>${r.lastOn || "-"}</td><td><div class="editor-actions"><button class="mini-button" type="button" data-donation-member="${escapeHtml(r.memberId)}"${busy ? " disabled" : ""}>Ver historial</button>${r.status === 'missing' ? `<button class="mini-button" type="button" aria-label="Revisar inicio de ${escapeHtml(r.nick)}" data-donation-review="${escapeHtml(r.memberId)}" data-donation-review-start="${escapeHtml(r.effectiveStart || result.start)}"${busy ? ' disabled' : ''}><img src="/assets/admin/users.svg" width="16" height="16" alt="" />Revisar inicio</button>` : ''}</div></td></tr>`).join("") || '<tr><td colspan="8" class="muted">No hay integrantes con estos filtros. Pulsa Ver todos para consultar el grupo completo.</td></tr>';
+      field("report-status").textContent = `${result.start} al ${result.end} | ${result.goalId?'Meta general: '+number(result.target)+'; se aplican las individuales':'Meta de consulta: '+number(result.target)} | ${shown.length} de ${result.total} integrantes${field("filter").value !== "all" ? ` | Filtro: ${labels[field("filter").value]}` : ""}`;
+      field("report-rows").innerHTML = shown.map(r => `<tr><td>${escapeHtml(r.nick)}<p>${escapeHtml(r.groupName||"Sin grupo")} · ${escapeHtml(r.targetSource||"General")}</p>${result.notes?.[r.memberId] ? `<p style="color:${result.notes[r.memberId].mark === "red" ? "#ff7d8c" : result.notes[r.memberId].mark === "yellow" ? "#ffe182" : "inherit"}">${result.notes[r.memberId].mark === "red" ? "Lo retire" : result.notes[r.memberId].mark === "yellow" ? "En observacion" : ""} ${escapeHtml(result.notes[r.memberId].observation || "")}</p>` : ""}<br><span class="muted">${memberships[r.membership] || (r.active ? "En el circulo" : "Retirado")}</span>${r.zeroFromEntry ? `<p>Nuevo ingreso: inicio en 0 desde ${r.effectiveStart}</p>` : r.baselineObservedOn ? `<p>Seguimiento desde base observada: ${r.baselineObservedOn}</p>` : r.joinedDuring ? `<p>Cuenta desde su ingreso: ${r.effectiveStart}</p>` : ''}</td><td>${number(r.initialTotal)}${r.initialTotal != null ? `<br><small>${r.effectiveStart || result.start}</small>` : ""}</td><td>${number(r.finalTotal)}${r.lastOn ? `<br><small>${r.lastOn}</small>` : ""}</td><td>${number(r.donated)}</td><td>Meta: ${number(r.target??result.target)}<br>Le falta: ${number(r.remaining)}</td><td><span class="donation-state ${r.status}">${labels[r.status]}</span>${r.identityPending ? '<br>Confirma su identidad en Integrantes y cambios' : r.periodChanged ? "<br>Reincorporacion: consulta cada periodo por separado" : r.missingStart ? "<br>Falta revision inicial" : r.missingEnd ? r.status === "fulfilled" ? "<br>Meta alcanzada antes del cierre" : "<br>Falta revision final" : ""}</td><td>${r.lastOn || "-"}</td><td><div class="editor-actions"><button class="mini-button" type="button" data-donation-member="${escapeHtml(r.memberId)}"${busy ? " disabled" : ""}>Ver historial</button>${r.status === 'missing' ? `<button class="mini-button" type="button" aria-label="Revisar inicio de ${escapeHtml(r.nick)}" data-donation-review="${escapeHtml(r.memberId)}" data-donation-review-start="${escapeHtml(r.effectiveStart || result.start)}"${busy ? ' disabled' : ''}><img src="/assets/admin/users.svg" width="16" height="16" alt="" />Revisar inicio</button>` : ''}</div></td></tr>`).join("") || '<tr><td colspan="8" class="muted">No hay integrantes con estos filtros. Pulsa Ver todos para consultar el grupo completo.</td></tr>';
     } catch (error) { if (revision === reportRevision && session === context && visible()) { for (const name of ["fulfilled", "shortfall", "progress", "missing"]) field(name).textContent = "-"; field("report-status").textContent = error.message; } }
   }
   async function history(id, options = {}) {
@@ -570,7 +596,7 @@
   for (const name of ["filter", "membership","group-filter"]) field(name).addEventListener("change", () => { if (!busy) report(); });
   field("clear-filters").addEventListener("click", () => {
     if (busy) return;
-    field("filter").value = field("membership").value = field("group-filter").value = "all"; field("search").value = ""; report();
+    field("filter").value = field("membership").value = field("group-filter").value = "all"; field("search").value = ""; quickGroup = "all"; report();
   });
   field("goal").addEventListener("change", () => {
     field("filter").value = field("membership").value = field("group-filter").value = "all"; field("search").value = "";
@@ -680,7 +706,7 @@
     captureWidget?.destroy(); captureWidget = null; capturePending = null;
     captureRevision++; captureBlocks = null; capturePage = 0; captureOffset = 0; captureSelection = ""; captureLoading = false;
     field("capture-block-status").textContent = "";
-    context++; reportRevision++; historyRevision++; metadataRevision++; data = null; busy = false; clearPreview(); resetWeekly();
+    context++; reportRevision++; historyRevision++; metadataRevision++; data = null; busy = false; quickGroup = 'all'; quickResult = null; goalOpened = false; clearPreview(); resetWeekly();
     closeReview(); field('review-message').textContent = field('review-info').textContent = '';
     field("roster-status").textContent = "";
     directoryPage = 0; identityId = ""; field("identity-form").hidden = true;
@@ -717,6 +743,19 @@
     })();
     await capturePending;
   }
+  field('quick')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-donation-quick-group]');
+    if (!button || !quickResult) return;
+    quickGroup = button.dataset.donationQuickGroup; report({ quiet: true });
+  });
+  field('copy-names')?.addEventListener('click', async () => {
+    const names = quickRows().map(row => row.nick);
+    if (!names.length) return;
+    const text = `${quickGroups[quickGroup].label} (${names.length}): ${names.join(', ')}`;
+    try { await navigator.clipboard.writeText(text); status(`${names.length} nombres copiados. Pégalos en tu grupo.`); }
+    catch { status(text); }
+  });
+  renderQuick();
   new MutationObserver(() => { if (!visible()) reset(); }).observe($("[data-dashboard]"), { attributes: true, attributeFilter: ["hidden"] });
   $('[data-admin-circle-select]')?.addEventListener('change', reset);
   if (typeof window !== 'undefined') window.addEventListener('mazino-owner-session-cleared', reset);

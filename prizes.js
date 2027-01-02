@@ -30,7 +30,7 @@ function renderMemberPrizeAlert() {
     }
   }
   const mine=document.querySelector('[data-my-prizes-label]');
-  if (mine) mine.textContent=own ? 'Mis premios · por reclamar' : 'Mis premios';
+  if (mine) mine.textContent=own ? 'Mi cuenta · premio por reclamar' : 'Mi cuenta';
 }
 function setMemberPrizeAlert(pending) {
   prizeAlertRevision++;
@@ -80,6 +80,7 @@ function renderRewardIdentity() {
   rewardDialog.querySelector("[data-prize-identity]").textContent = rewardSession ? `Sesión: ${rewardSession.member.nick}` : "";
   if (!rewardSession) rewardDialog.querySelector("[data-personal-prizes]").innerHTML = "";
   if (!rewardSession) rewardDialog.querySelector('[data-personal-donations]').innerHTML = '';
+  if (!rewardSession) clearMemberAccount();
   refreshPrizeDonationPreview();
   if (typeof refreshMemberAccess === 'function') refreshMemberAccess();
 }
@@ -209,22 +210,67 @@ async function refreshPrizeDialog() {
   if (!rewardDialog.open || revision !== rewardDialogRevision || session !== rewardSession?.token || imageContext !== prizeImageContext()) return;
   setMemberPrizeAlert(personal.prizes.some(prize=>prize.status==='assigned' && !prize.eventId));
   renderPersonalDonations(personal.donations, personal.member?.nick || rewardSession.member.nick);
-  container.innerHTML = personal.prizes.map((prize) => prize.code ? prizeCodeMarkup(prize, personal.instructions)
-    : `<section class="prize-item">${prizeImageMarkup(prize)}<h3>${escapeHtml(prize.label)}</h3><p>Premio personal disponible</p><button class="primary-action small-action" type="button" data-personal-claim="${escapeHtml(prize.id)}">Reclamar cupón</button></section>`).join("")
-    || '<p class="muted">No tienes cupones personales pendientes.</p>';
+  renderMemberAccount(personal);
+  container.innerHTML = '<h3 class="account-heading">Mis regalos</h3>' + (personal.prizes.map((prize) => prize.code ? prizeCodeMarkup(prize, personal.instructions)
+    : `<section class="prize-item">${prizeImageMarkup(prize)}<h3>${escapeHtml(prize.label)}</h3><p>Premio personal disponible</p><button class="primary-action small-action" type="button" data-personal-claim="${escapeHtml(prize.id)}">Reclamar regalo</button></section>`).join("")
+    || '<p class="muted">No tienes regalos pendientes. Cuando te envíen uno aparecerá aquí.</p>');
   hydratePrizeImages();
 }
 
 function prizeCodeMarkup(prize, instructions) {
   return `<section class="prize-item prize-revealed">${prizeImageMarkup(prize)}<h3>${escapeHtml(prize.label)}</h3><p>${escapeHtml(instructions)}</p><code class="prize-code">${escapeHtml(prize.code)}</code><div class="editor-actions"><button class="ghost-button" type="button" data-prize-copy="${escapeHtml(prize.id)}">Copiar código</button><button class="primary-action small-action" type="button" data-prize-ack="${escapeHtml(prize.id)}">Ya lo guardé</button></div></section>`;
 }
+const accountMonths = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const peruToday = () => new Date(Date.now() + rewardClockOffset - 5 * 3600000).toISOString().slice(0, 10);
+// Whole days left to donate, counting today. Null when the date is not usable.
+function goalDaysLeft(end) {
+  const days = Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(peruToday() + 'T00:00:00Z')) / 86400000) + 1;
+  return Number.isFinite(days) && days > 0 ? days : null;
+}
+function goalAdvice(goal) {
+  if (goal.status === 'missing' || goal.status === 'fulfilled' || !(goal.remaining > 0)) return '';
+  const days = goalDaysLeft(goal.end);
+  if (!days) return '';
+  const amount = Number(goal.remaining).toLocaleString('es-PE');
+  if (days === 1) return `<p class="goal-advice"><strong>Hoy es el último día.</strong> Dona ${amount} Rcoin para llegar a tu meta.</p>`;
+  return `<p class="goal-advice"><strong>Te quedan ${days} días.</strong> Dona ${amount} Rcoin en total, unos ${Math.ceil(goal.remaining / days).toLocaleString('es-PE')} por día.</p>`;
+}
+const accountNode = name => rewardDialog.querySelector(`[data-account-${name}]`);
+function clearMemberAccount() { for (const name of ['summary', 'birthday', 'history']) { const node = accountNode(name); if (node) node.innerHTML = ''; } }
+function birthdayFields() {
+  return `<label><span>Día</span><select name="day" required><option value="">Día</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>
+    <label><span>Mes</span><select name="month" required><option value="">Mes</option>${accountMonths.map((month, i) => `<option value="${i + 1}">${month}</option>`).join('')}</select></label>`;
+}
+function renderMemberAccount(personal) {
+  if (!accountNode('summary')) return;
+  const pending = personal.prizes.filter(prize => prize.status === 'assigned' && !prize.eventId).length;
+  const donations = personal.donations, goal = donations?.goals?.find(g => g.status !== 'fulfilled') || donations?.goals?.[0];
+  const days = goal ? goalDaysLeft(goal.end) : null;
+  const goalText = !goal ? ['Sin meta', 'No tienes una meta activa']
+    : goal.status === 'fulfilled' ? ['¡Cumplida!', goal.title]
+    : goal.status === 'missing' || goal.remaining == null ? ['Por confirmar', 'Falta una lectura de tus donaciones']
+    : [`${Number(goal.remaining).toLocaleString('es-PE')} Rcoin`, days === 1 ? 'Hoy es el último día' : days ? `Quedan ${days} días` : goal.title];
+  const tiles = [
+    ['Regalos por reclamar', String(pending), personal.receivedTotal === undefined ? '' : `${personal.receivedTotal} ${personal.receivedTotal === 1 ? 'recibido' : 'recibidos'} en total`, pending > 0],
+    ['He donado', donations?.total == null ? 'Sin registro' : `${Number(donations.total).toLocaleString('es-PE')} Rcoin`, donations?.readingOn ? `Al ${donations.readingOn.split('-').reverse().join('/')}` : '', false],
+    [goal && goal.status === 'fulfilled' ? 'Mi meta' : 'Me falta para mi meta', goalText[0], goalText[1], false],
+  ];
+  accountNode('summary').innerHTML = `<dl class="account-tiles">${tiles.map(([label, value, note, strong]) => `<div${strong ? ' class="is-pending"' : ''}><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>${note ? `<small>${escapeHtml(note)}</small>` : ''}</div>`).join('')}</dl>`;
+  // An older server does not send these fields: leave both sections out instead of showing wrong data.
+  const birthday = personal.birthday;
+  accountNode('birthday').innerHTML = birthday === undefined ? '' : birthday
+    ? `<section class="account-section"><h3 class="account-heading">Mi cumpleaños</h3><p><strong>${birthday.day} de ${accountMonths[birthday.month - 1]}</strong></p><p class="muted">¿Está mal? Pide a tu líder que lo corrija.</p></section>`
+    : `<section class="account-section account-birthday-missing"><h3 class="account-heading">¿Cuándo es tu cumpleaños?</h3><p>Guárdalo para que el círculo pueda enviarte un regalo ese día. Solo lo ven los administradores y se guarda una vez.</p><form class="account-birthday" data-account-birthday-form>${birthdayFields()}<button class="primary-action small-action" type="submit">Guardar</button></form></section>`;
+  const claimed = personal.claimed;
+  accountNode('history').innerHTML = !claimed?.length ? '' : `<details class="account-section"><summary>Regalos que ya recibí</summary><ul class="account-history">${claimed.map(row => `<li><strong>${escapeHtml(row.label)}</strong><small>${escapeHtml(new Date(row.claimedAt).toLocaleDateString('es-PE', { timeZone: 'America/Lima' }))}${row.eventTitle ? ` · ${escapeHtml(row.eventTitle)}` : ''}</small></li>`).join('')}</ul></details>`;
+}
 function renderPersonalDonations(data, nick) {
   const container = rewardDialog.querySelector('[data-personal-donations]');
   if (!data) { container.innerHTML = ''; return; }
   const number = value => value == null ? 'Pendiente de confirmar' : Number(value).toLocaleString('es-PE');
   const date = value => value ? String(value).split('-').reverse().join('/') : '';
-  container.innerHTML = `<section class="personal-donations"><h3>Mis donaciones: ${escapeHtml(nick)}</h3><p>Total registrado: <strong>${number(data.total)}${data.total != null ? ' Rcoin' : ''}</strong>${data.readingOn ? ` <small>Lectura: ${escapeHtml(date(data.readingOn))}</small>` : ''}</p>
-    ${(data.goals || []).map(g => `<div class="personal-goal"><h4>${escapeHtml(g.title)}</h4><p class="muted">${escapeHtml(date(g.start))} al ${escapeHtml(date(g.end))}</p><dl><div><dt>Meta</dt><dd>${number(g.target)} Rcoin</dd></div><div><dt>Donado en el plazo</dt><dd>${number(g.donated)}${g.donated != null ? ' Rcoin' : ''}</dd></div><div><dt>Te falta</dt><dd>${number(g.remaining)}${g.remaining != null ? ' Rcoin' : ''}</dd></div></dl>${g.status === 'missing' ? '<p class="goal-pending">Faltan lecturas confirmadas para calcular esta meta. Consulta con el líder.</p>' : `<progress aria-label="Avance de la meta ${escapeHtml(g.title)}" max="${Number(g.target)}" value="${Math.max(0, Math.min(Number(g.target), Number(g.donated)))}"></progress><p class="goal-result ${g.status === 'fulfilled' ? 'fulfilled' : ''}">${g.status === 'fulfilled' ? 'Meta cumplida' : 'Meta en seguimiento'}</p>`}${g.effectiveStart && g.effectiveStart !== g.start ? `<small>Cuenta desde tu ingreso: ${escapeHtml(date(g.effectiveStart))}</small>` : ''}</div>`).join('') || '<p class="muted">No tienes metas activas en este momento.</p>'}</section>`;
+  container.innerHTML = `<section class="personal-donations"><h3 class="account-heading">Mis donaciones: ${escapeHtml(nick)}</h3><p>Total registrado: <strong>${number(data.total)}${data.total != null ? ' Rcoin' : ''}</strong>${data.readingOn ? ` <small>Lectura: ${escapeHtml(date(data.readingOn))}</small>` : ''}</p>
+    ${(data.goals || []).map(g => `<div class="personal-goal"><h4>${escapeHtml(g.title)}</h4><p class="muted">${escapeHtml(date(g.start))} al ${escapeHtml(date(g.end))}</p><dl><div><dt>Meta</dt><dd>${number(g.target)} Rcoin</dd></div><div><dt>Donado en el plazo</dt><dd>${number(g.donated)}${g.donated != null ? ' Rcoin' : ''}</dd></div><div><dt>Te falta</dt><dd>${number(g.remaining)}${g.remaining != null ? ' Rcoin' : ''}</dd></div></dl>${g.status === 'missing' ? '<p class="goal-pending">Faltan lecturas confirmadas para calcular esta meta. Consulta con el líder.</p>' : `<progress aria-label="Avance de la meta ${escapeHtml(g.title)}" max="${Number(g.target)}" value="${Math.max(0, Math.min(Number(g.target), Number(g.donated)))}"></progress><p class="goal-result ${g.status === 'fulfilled' ? 'fulfilled' : ''}">${g.status === 'fulfilled' ? 'Meta cumplida' : 'Meta en seguimiento'}</p>${goalAdvice(g)}`}${g.effectiveStart && g.effectiveStart !== g.start ? `<small>Cuenta desde tu ingreso: ${escapeHtml(date(g.effectiveStart))}</small>` : ''}</div>`).join('') || '<p class="muted">No tienes metas activas en este momento.</p>'}</section>`;
 }
 
 document.addEventListener("click", async (event) => {
@@ -238,7 +284,7 @@ document.addEventListener("click", async (event) => {
   const guestNote=rewardDialog.querySelector('[data-guest-access-note]');if(guestNote)guestNote.hidden=!guest;
   const passwordLabel=rewardDialog.querySelector('[data-prize-password-label]');if(passwordLabel)passwordLabel.textContent=guest?'Tu clave de este grupo':'Tu clave del círculo';
   const name = guest || rewardSelf ? "" : trigger.dataset.prizeNick || trigger.textContent.trim();
-  rewardDialog.querySelector("[data-prize-heading]").textContent = guest?"Participación en este grupo":rewardSelf?"Mis premios":`Premios de ${name}`;
+  rewardDialog.querySelector("[data-prize-heading]").textContent = guest?"Participación en este grupo":rewardSelf?"Mi cuenta":`Premios de ${name}`;
   rewardDialog.querySelector("[data-prize-login]").reset();
   rewardDialog.querySelector('[name="nick"]').value = rewardSession?.member.nick || name;
   rewardDialog.querySelector("[data-prize-status]").textContent = "Cargando premios...";
@@ -283,6 +329,23 @@ rewardDialog.querySelector("[data-prize-login]").addEventListener("submit", asyn
     rewardDialog.querySelector("[data-prize-status]").textContent = "";
   } catch (error) { rewardDialog.querySelector("[data-prize-status]").textContent = error.message; }
   finally { rewardBusy = false; button.disabled = false; }
+});
+
+rewardDialog.addEventListener("submit", async (event) => {
+  if (event.target?.dataset?.accountBirthdayForm === undefined) return;
+  event.preventDefault();
+  if (rewardBusy) return;
+  const form = event.target, status = rewardDialog.querySelector("[data-prize-status]"), revision = rewardDialogRevision;
+  const day = Number(form.elements.day.value), month = Number(form.elements.month.value);
+  if (!confirm(`¿Tu cumpleaños es el ${day} de ${accountMonths[month - 1]}?\n\nDespués solo tu líder podrá corregirlo.`)) return;
+  rewardBusy = true;
+  try {
+    await prizeRequest("birthday", { day, month });
+    if (revision !== rewardDialogRevision || !rewardDialog.open) return;
+    await refreshPrizeDialog();
+    status.textContent = "Cumpleaños guardado.";
+  } catch (error) { if (revision === rewardDialogRevision && rewardDialog.open) status.textContent = error.message; }
+  finally { rewardBusy = false; }
 });
 
 rewardDialog.addEventListener("click", async (event) => {

@@ -2,6 +2,7 @@ let staffState = { accounts: [], members: [], available: [] };
 let staffAuditOffset = 0;
 let staffBusy = false;
 let staffRevision = 0;
+let saveRolePermissions = null;
 const staffPermissions = ["can_assign", "can_events", "can_release", "can_close", "can_donations", "can_donation_goals", "can_access"];
 const staffActionNames = { account_saved: "Permisos guardados", account_removed: "Acceso de sublider eliminado", password_reset: "Acceso generado", password_viewed: "Acceso consultado", pool_added: "Cupo aumentado", pool_returned: "Cupo devuelto", login: "Ingreso", login_denied: "Ingreso rechazado", logout: "Salida", assign: "Premio asignado", event: "Evento creado", release: "Entrega retirada", close_event: "Evento cerrado", event_key_viewed: "Clave de evento consultada", denied: "Operacion rechazada" };
 const staffTime = (value) => new Date(value).toLocaleString("es-PE", { timeZone: "America/Lima" });
@@ -82,7 +83,7 @@ function renderStaff() {
     select.innerHTML = `<option value="">${selector.includes("audit") ? "Todos" : "Elige sublider"}</option>` + history;
     select.value = selected;
   }
-  $("[data-staff-accounts]").innerHTML = staffState.accounts.map((a) => `<tr><td>${escapeHtml(a.nick)}</td><td>${!a.active ? "Retirado del circulo" : !a.enabled ? "Pausado" : !a.hasPassword ? "Falta generar acceso" : a.external && !a.delegated ? "Activo · acceso por invitación" : "Activo"}</td><td>${a.usage.daily} / ${a.daily_limit}</td><td>${a.usage.weekly} / ${a.weekly_limit}</td><td>${a.stock.map((s) => `${escapeHtml(s.label)}: ${s.available}`).join("<br>") || "Sin cupones libres"}</td><td>${a.delegated ? `<button class="mini-button" type="button" data-admin-open="spaces">Editar delegacion</button>` : `<button class="mini-button" type="button" data-staff-edit="${escapeHtml(a.member_id)}" ${!a.active ? "disabled" : ""}>Editar</button><button class="mini-button" type="button" data-staff-remove="${escapeHtml(a.member_id)}">Eliminar acceso</button>`}</td></tr>`).join("") || '<tr><td colspan="6" class="muted">Aun no has elegido sublideres.</td></tr>';
+  $("[data-staff-accounts]").innerHTML = staffState.accounts.map((a) => `<tr><td>${escapeHtml(a.nick)}</td><td>${a.delegated ? "Líder de círculo" : a.can_admin_prizes ? "Administrador 2" : a.can_send_all ? "Sublíder con envíos a todos" : "Sublíder"}</td><td>${!a.active ? "Retirado del circulo" : !a.enabled ? "Pausado" : !a.hasPassword ? "Falta generar acceso" : a.external && !a.delegated ? "Activo · acceso por invitación" : "Activo"}</td><td>${a.usage.daily} / ${a.daily_limit}</td><td>${a.usage.weekly} / ${a.weekly_limit}</td><td>${a.stock.map((s) => `${escapeHtml(s.label)}: ${s.available}`).join("<br>") || "Sin cupones libres"}</td><td>${a.delegated ? `<button class="mini-button" type="button" data-admin-open="spaces">Editar delegacion</button>` : `<button class="mini-button" type="button" data-staff-edit="${escapeHtml(a.member_id)}" ${!a.active ? "disabled" : ""}>Editar</button><button class="mini-button" type="button" data-staff-remove="${escapeHtml(a.member_id)}">Eliminar acceso</button>`}</td></tr>`).join("") || '<tr><td colspan="6" class="muted">Aun no has elegido sublideres.</td></tr>';
   const link = $("[data-staff-panel-link]"); link.href = staffState.panelUrl; link.hidden = !staffState.panelUrl;
   renderStaffPool();
 }
@@ -128,7 +129,10 @@ $("[data-staff-account-form]").addEventListener("submit", (event) => {
     const fields = event.target.elements, memberId = fields.namedItem("memberId").value;
     if (!memberId) throw new Error("Elige un integrante.");
     await staffApi("save", { memberId, enabled: fields.namedItem("enabled").checked, dailyLimit: Number(fields.namedItem("dailyLimit").value), weeklyLimit: Number(fields.namedItem("weeklyLimit").value), ...Object.fromEntries(staffPermissions.map((p) => [p, fields.namedItem(p).checked])) });
-    await refreshStaff(); staffStatus("Permisos guardados. Sus sesiones anteriores se cerraron; puede volver a ingresar si su acceso sigue activo.");
+    if (typeof saveRolePermissions === "function") await saveRolePermissions(memberId);
+    await refreshStaff();
+    const saved = staffState.accounts.find((a) => a.member_id === memberId);
+    staffStatus(saved && !saved.hasPassword ? `Permisos guardados. Ahora crea la clave de acceso de ${saved.nick}.` : "Permisos guardados. Si tenía el panel abierto, debe volver a entrar.");
   });
 });
 $("[data-staff-pool-form]").addEventListener("submit", (event) => {
@@ -164,7 +168,7 @@ document.addEventListener("click", (event) => {
     }
     const memberId = $("[data-staff-member]").value;
     if (!memberId) throw new Error("Elige un sublider y guarda primero sus permisos.");
-    if (button.hasAttribute("data-staff-password") && !confirm("Generar una clave nueva para el panel del sublider? La anterior dejara de funcionar.")) return;
+    if (button.hasAttribute("data-staff-password") && !confirm("¿Crear una clave de acceso? Si ya tenía una, la anterior dejará de funcionar.")) return;
     const revision = clearStaffSecret();
     const result = await staffApi(button.hasAttribute("data-staff-password") ? "password" : "reveal", { memberId });
     await refreshStaff();

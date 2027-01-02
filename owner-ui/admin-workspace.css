@@ -195,3 +195,29 @@
 [data-circle-stock-dialog] { max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow:auto; }
 .circle-stock-destination { padding:16px; border:1px solid #77525f; border-radius:10px; background:#241820; overflow-wrap:anywhere; }
 .circle-stock-destination p { margin:8px 0 0; line-height:1.5; }
+/* Roles, accounts, birthdays and quick donation groups */
+.role-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.role-cards[hidden] { display:none; }
+.role-cards button { display:flex; flex-direction:column; gap:6px; padding:14px; min-height:44px; text-align:left; font:inherit; color:#f5eaee; background:#191217; border:1px solid #49313c; border-radius:10px; cursor:pointer; }
+.role-cards button:hover { background:#241920; }
+.role-cards button[aria-pressed="true"] { border-color:#ff647b; background:#2c1d24; box-shadow:inset 0 0 0 1px #ff647b; }
+.role-cards strong { font-size:16px; }
+.role-cards span { color:#c5b6bd; font-size:14px; line-height:1.45; }
+.role-powers { border:1px solid #3b3035; border-radius:10px; padding:4px 14px; }
+.role-powers > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
+.role-powers .settings-grid { padding:10px 0; }
+.donation-quick { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:14px 0; }
+.donation-quick button { display:flex; flex-direction:column; gap:4px; padding:12px; min-height:44px; text-align:left; font:inherit; color:#f5eaee; background:#191217; border:1px solid #43313a; border-radius:10px; cursor:pointer; }
+.donation-quick button[aria-pressed="true"] { border-color:#ff647b; background:#2c1d24; }
+.donation-quick strong { font-size:22px; line-height:1; }
+.donation-quick span { font-size:14px; line-height:1.3; color:#d7cbd0; }
+.home-birthdays { margin:14px 0; padding:14px; border:1px solid #66502d; border-radius:10px; background:#1d1712; }
+.home-birthdays[hidden] { display:none; }
+.home-birthdays h3 { margin:0 0 8px; font-size:16px; }
+.home-birthdays ul { list-style:none; margin:0; padding:0; }
+.home-birthdays li { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; }
+[data-birthday-rows] .is-today { background:#2a2114; }
+@media (max-width:760px) {
+  .role-cards { grid-template-columns:1fr; }
+  .donation-quick { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

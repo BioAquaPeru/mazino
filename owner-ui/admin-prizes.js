@@ -80,7 +80,7 @@ function renderRewardDelivery() {
   select.value = items.has(selected) ? selected : "";
   $("[data-delivery-quantity]").max = String(Math.min(50, items.get(select.value)?.count || 1));
   const member = rewardAdminState.members.find((entry) => entry.active && entry.id === $("[data-reward-member]").value);
-  $("[data-reward-access-title]").textContent = member ? `Acceso de premios de ${member.nick}` : "Acceso del integrante elegido";
+  $("[data-reward-access-title]").textContent = member ? `Cuenta de ${member.nick}` : "Cuentas de los integrantes";
   const accessToggle = $("[data-reward-disable]");
   accessToggle.textContent = member?.hasPassword && !member.loginEnabled ? "Reanudar acceso" : "Pausar acceso";
   accessToggle.disabled = !member || !member.hasPassword;
@@ -553,7 +553,14 @@ document.addEventListener("click", async (event) => {
       const revision = clearRewardCredential();
       const result = await rewardAdminAction("access-link", { memberId });
       showRewardCredential(result, memberId, revision);
-      if (revision === rewardCredentialRevision) rewardStatus(`Acceso para ${result.nick}. Escribe el código por privado en R2Beat. Vence en 30 minutos.`);
+      if (revision === rewardCredentialRevision) {
+        const days = Math.round((result.expiresAt - Date.now()) / 86400000);
+        const validity = days >= 1 ? `${days} ${days === 1 ? "día" : "días"}` : "30 minutos";
+        let copied = false;
+        try { await navigator.clipboard.writeText(result.message); copied = true; } catch { /* The message stays visible with its own copy button. */ }
+        if (revision === rewardCredentialRevision) rewardStatus(`Enlace de ${result.nick} listo${copied ? " y copiado" : ""}. Envíaselo por privado. Sirve una vez y vence en ${validity}.`);
+        $("[data-reward-credential]").scrollIntoView?.({ behavior: "smooth", block: "center" });
+      }
     } else if (button.hasAttribute("data-reward-clear-secret")) {
       clearRewardCredential();
     } else if (button.hasAttribute("data-reward-copy-secret")) {

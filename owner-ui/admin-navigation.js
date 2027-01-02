@@ -1,5 +1,5 @@
 const adminDestinations = {
-  visitors:["visitors"],spaces: ["spaces"], home: null, members: ["members"], access: ["rewards", "access"], accessRequests: ["rewards", "access-requests"], departures: ["rewards", "roster-tracking"], tracking: ["rewards", "tracking"],
+  visitors:["visitors"],spaces: ["spaces"], home: null, members: ["members"], access: ["rewards", "access"], birthdays: ["rewards", "birthdays"], accessRequests: ["rewards", "access-requests"], departures: ["rewards", "roster-tracking"], tracking: ["rewards", "tracking"],
   prizes: ["rewards", "delivery"], bulk: ["rewards", "bulk"], pending: ["rewards", "pending"], alerts: ["rewards", "alerts"], assignments: ["rewards", "tracking"], inventory: ["rewards", "inventory"], renameBatch: ["rewards", "rename-batch"], import: ["rewards", "import"],
   imageBatches: ['rewards','image-batches'],
   events: ["rewards", "events"], winners: ["rewards", "assignments"], staff: ["staff", "accounts"], pool: ["staff", "pool"], audit: ["staff", "audit"], transfers: ["staff", "transfers"],
@@ -8,8 +8,8 @@ const adminDestinations = {
 };
 const adminWorkflows = [
   { id: "home", title: "Inicio", tasks: [["home", "Resumen del dia"]] },
-  {id:"visitors",title:"Visitantes y entregas",tasks:[["visitors","Resumen y entregas"]]},
-  { id: "members", title: "Integrantes", tasks: [["members", "Integrantes"], ["access", "Claves de premios"], ["accessRequests", "Solicitudes de acceso"], ["departures", "Entradas y salidas"]] },
+  {id:"visitors",title:"Visitas a la web",tasks:[["visitors","Resumen y entregas"]]},
+  { id: "members", title: "Integrantes", tasks: [["members", "Lista"], ["access", "Cuentas y enlaces"], ["birthdays", "Cumpleaños"], ["accessRequests", "Solicitudes de acceso"], ["departures", "Entradas y salidas"]] },
   { id: "prizes", title: "Premios", tasks: [
     ["prizes", "Elegir y entregar", "Entregar"], ["bulk", "Repartir por lote", "Entregar"],
     ["assignments", "Todas las entregas", "Seguimiento"], ["pending", "Sin reclamar", "Seguimiento"], ["alerts", "Alertas", "Seguimiento"],
@@ -23,10 +23,9 @@ const adminWorkflows = [
     ["donationGoal", "Grupos y metas", "Metas"], ["donationGoals", "Metas y responsables", "Metas"],
     ["donationMembers", "Integrantes y cambios", "Integrantes"], ["donationRankings", "Exclusiones de tops", "Integrantes"],
   ] },
-  { id: "staff", title: "Sublideres", tasks: [["staff", "Accesos y permisos"], ["pool", "Enviar cupos a círculos"], ["transfers", "Traspasos"], ["audit", "Actividad"]] },
-  { id: "spaces", title: "Circulos y grupos", tasks: [["spaces", "Agregar y administrar"]] },
-  { id: "settings", title: "Configuracion", tasks: [["settings", "Pagina principal"], ["circle", "Nivel y EXP del circulo"], ["sync", "Sincronizacion"], ["github", "Publicacion"], ["security", "Acceso y seguridad"]] },
-  { id: "circle", title: "Nivel y EXP del circulo", tasks: [["circle", "Requisitos de EXP"]] },
+  { id: "staff", title: "Equipo y roles", tasks: [["staff", "Personas y roles"], ["pool", "Enviar cupos a círculos"], ["transfers", "Traspasos"], ["audit", "Actividad"]] },
+  { id: "spaces", title: "Círculos y grupos", tasks: [["spaces", "Agregar y administrar"]] },
+  { id: "settings", title: "Configuración", tasks: [["settings", "Página principal"], ["circle", "Nivel y EXP"], ["sync", "Sincronización"], ["github", "Publicación"], ["security", "Acceso y seguridad"]] },
 ];
 let adminCircleIdentity = null;
 let adminQuickAwards = null;

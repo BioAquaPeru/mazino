@@ -20,7 +20,7 @@ let refreshMemberAccess, openMemberAccessLink;
   }
   function render() {
     clearTimeout(timer);
-    node('start').textContent=typeof window!=='undefined'&&window.mazinoSpaceKind==='group'?'Solicitar registro':'Solicitar mi acceso';
+    node('start').textContent=typeof window!=='undefined'&&window.mazinoSpaceKind==='group'?'Solicitar registro':'No tengo clave · Solicitar acceso';
     const matches = requestForNick();
     rewardDialog.querySelector('[data-prize-login]').hidden = !!rewardSession || !!matches;
     node('start').hidden = !!rewardSession || !!matches;
@@ -116,6 +116,7 @@ let refreshMemberAccess, openMemberAccessLink;
   const form = dialog.querySelector('[data-access-link-password]'), status = dialog.querySelector('[data-access-link-status]');
   const shortForm = dialog.querySelector('[data-access-short-form]'), heading = dialog.querySelector('h2');
   const retry = dialog.querySelector('[data-access-link-retry]'), close = dialog.querySelector('[data-access-link-close]');
+  const birthday = dialog.querySelector('[data-access-link-birthday]');
   let busy = false, finished = false;
   const invalidMessage = () => credentials?.token
     ? 'Este enlace venció o ya se usó. Pide un acceso nuevo a tu líder.'
@@ -129,6 +130,25 @@ let refreshMemberAccess, openMemberAccessLink;
     if (!response.ok) throw Object.assign(new Error(result.error || 'No se pudo comprobar el enlace.'),{status:response.status});
     return result;
   }
+  // Hidden and disabled unless the server says this account still has no birthday.
+  function askBirthday(needed) {
+    if (!birthday) return;
+    birthday.hidden = birthday.disabled = !needed;
+    if (needed && !birthday.querySelector('select') && typeof birthdayFields === 'function') birthday.insertAdjacentHTML('beforeend', birthdayFields());
+  }
+  // The password was just created here, so the member does not have to type it again.
+  async function enter(nick, password) {
+    if ((window.mazinoSpaceId || 'main') !== circle || typeof prizeRequest !== 'function') return false;
+    const self = document.querySelector('[data-prize-self]');
+    if (!self) return false;
+    try {
+      rewardSession = null;
+      rewardSession = await prizeRequest('login', { nick, password });
+      saveRewardSession();
+      dialog.close(); self.click();
+      return true;
+    } catch { rewardSession = null; saveRewardSession(); renderRewardIdentity(); return false; }
+  }
   async function check() {
     if (busy || !credentials || !rewardApi) return;
     busy = true; retry.hidden = true;
@@ -137,8 +157,9 @@ let refreshMemberAccess, openMemberAccessLink;
     try {
       const result = await request('status');
       if (result.status !== 'approved') throw Object.assign(new Error('Solicita un enlace nuevo a tu líder.'),{status:409});
-      heading.textContent = `Acceso a Premios de ${result.nick}`;
-      status.textContent = 'Elige tu clave privada (desde 1 carácter).';
+      heading.textContent = result.purpose === 'recover' ? `Nueva clave de ${result.nick}` : `Hola, ${result.nick}. Crea tu cuenta`;
+      status.textContent = 'Elige una clave corta y fácil de recordar, pero que los demás no adivinen.';
+      askBirthday(result.birthdayNeeded === true);
       shortForm.reset(); shortForm.hidden = true;
       form.hidden = false;
     } catch (error) {
@@ -184,7 +205,7 @@ let refreshMemberAccess, openMemberAccessLink;
   });
   dialog.addEventListener('close',() => {
     credentials = null; finished = false;
-    form.reset(); form.hidden = true;
+    form.reset(); form.hidden = true; askBirthday(false);
     shortForm.reset(); shortForm.hidden = true; retry.hidden = true;
   });
   dialog.addEventListener('cancel',event => { if (busy) event.preventDefault(); });
@@ -195,16 +216,23 @@ let refreshMemberAccess, openMemberAccessLink;
     if (password !== confirmPassword) { status.textContent = 'Las claves no coinciden.'; return; }
     busy = true; form.querySelector('button').disabled = true; status.textContent = 'Guardando tu clave…';
     try {
-      const result = await request('finish',{password,confirmPassword});
+      const askDate = birthday && !birthday.disabled;
+      const result = await request('finish',{password,confirmPassword,
+        ...(askDate ? {birthday:{day:Number(form.elements.day.value),month:Number(form.elements.month.value)}} : {})});
       credentials = null; finished = true; form.hidden = true;
       if ((window.mazinoSpaceId || 'main') === circle && rewardSession?.member.nick === result.nick) {
         rewardSession = null; saveRewardSession(); renderRewardIdentity();
       }
-      status.textContent = `Clave guardada. Elige tu círculo y pulsa el nick ${result.nick} para entrar a Premios.`;
+      if (await enter(result.nick, password)) return;
+      status.textContent = `Listo, ${result.nick}. Ya puedes entrar con tu nick y tu clave desde «Mi cuenta».`;
       close.textContent = 'Ir a Mazino.lat';
     } catch (error) {
       status.textContent = error.status === 409 ? invalidMessage() : error.message;
       if (error.status === 409) { form.hidden = true; shortForm.hidden = Boolean(credentials.token); }
-    } finally { form.reset(); form.querySelector('button').disabled = false; busy = false; }
+    } finally {
+      // Keep the chosen date when only the password must be corrected.
+      form.elements.password.value = ''; form.elements.confirmPassword.value = '';
+      form.querySelector('button').disabled = false; busy = false;
+    }
   });
 })();

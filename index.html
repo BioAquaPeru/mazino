@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=63" />
+    <link rel="stylesheet" href="./styles.css?v=64" />
     <link rel="stylesheet" href="./circle-cover.css?v=3" />
   </head>
   <body>
@@ -47,7 +47,7 @@
               </button>
             </div>
             <div class="hero-links">
-              <button class="ghost-button my-prizes-link" type="button" data-prize-open="" data-prize-self><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10 3 7.500 3.500 7 7 12 7M12 7s2-4 4.500-3.500S17 7 12 7" /></svg><span data-my-prizes-label>Mis premios</span></button>
+              <button class="ghost-button my-prizes-link" type="button" data-prize-open="" data-prize-self><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10 3 7.500 3.500 7 7 12 7M12 7s2-4 4.500-3.500S17 7 12 7" /></svg><span data-my-prizes-label>Mi cuenta</span></button>
               <a class="ghost-button discord-link" data-discord-link href="https://discord.gg/kKxtDnHDCz" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z" /><path d="M9 10.5h.01M15 10.5h.01" /></svg>Discord</a>
             </div>
           </section>
@@ -150,10 +150,10 @@
         <form class="prize-login" data-prize-login>
           <label><span>Tu nick de R2Beat</span><input name="nick" maxlength="40" autocomplete="username" required /></label>
           <label><span data-prize-password-label>Tu clave del c&iacute;rculo</span><input name="password" type="password" autocomplete="current-password" maxlength="100" required /></label>
-          <button class="primary-action small-action" type="submit">Desbloquear premios</button>
+          <button class="primary-action small-action" type="submit">Entrar a mi cuenta</button>
         </form>
         <section class="member-access" data-member-access aria-label="Mi acceso al círculo">
-          <button class="ghost-button" type="button" data-access-start>Solicitar mi acceso</button>
+          <button class="ghost-button" type="button" data-access-start>No tengo clave · Solicitar acceso</button>
           <button class="ghost-button" type="button" data-access-use-code>Tengo un código de acceso</button>
           <button class="ghost-button" type="button" data-access-recover>Olvidé mi clave · Recuperar acceso</button>
           <button class="ghost-button" type="button" data-access-change hidden>Cambiar mi clave</button>
@@ -178,10 +178,13 @@
           <p class="form-status" role="status" aria-live="polite" data-access-message></p>
         </section>
         <p class="form-status" role="status" data-prize-status></p>
+        <div data-account-summary></div>
         <div data-personal-prizes></div>
         <div data-prize-events></div>
         <div data-personal-donations></div>
-        <button class="ghost-button" type="button" data-prize-logout hidden>Cerrar sesión de premios</button>
+        <div data-account-birthday></div>
+        <div data-account-history></div>
+        <button class="ghost-button" type="button" data-prize-logout hidden>Cerrar sesión</button>
       </div>
     </dialog>
     <dialog class="guide-dialog" data-guide-dialog aria-labelledby="guide-title">
@@ -224,7 +227,7 @@
     </dialog>
     <dialog class="prize-dialog" data-access-link-dialog aria-labelledby="access-link-title">
       <div class="prize-dialog-body">
-      <h2 id="access-link-title">Acceso a Premios</h2>
+      <h2 id="access-link-title">Crea tu cuenta</h2>
       <p role="status" aria-live="polite" data-access-link-status></p>
       <form class="prize-login" data-access-short-form hidden>
         <label><span>Tu nick de R2Beat</span><input name="nick" maxlength="40" autocomplete="username" required /></label>
@@ -232,9 +235,10 @@
         <button class="primary-action small-action" type="submit">Comprobar código</button>
       </form>
       <form class="prize-login" data-access-link-password hidden>
-        <label><span>Tu clave privada de Premios</span><input name="password" type="password" autocomplete="new-password" minlength="1" maxlength="100" required /></label>
+        <label><span>Elige tu clave (corta y fácil de recordar)</span><input name="password" type="password" autocomplete="new-password" minlength="1" maxlength="100" required /></label>
         <label><span>Repite tu clave</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="1" maxlength="100" required /></label>
-        <button class="primary-action small-action" type="submit">Guardar mi clave</button>
+        <fieldset class="account-birthday" data-access-link-birthday hidden disabled><legend>Tu cumpleaños (para enviarte un regalo ese día)</legend></fieldset>
+        <button class="primary-action small-action" type="submit">Crear mi cuenta</button>
       </form>
       <button class="ghost-button" type="button" data-access-link-retry hidden>Volver a comprobar</button>
       <button class="ghost-button" type="button" data-access-link-close>Cerrar</button>
@@ -246,9 +250,9 @@
     <script src="./member-pairs.js?v=32" defer></script>
     <script src="./event-board.js?v=5" defer></script>
     <script src="./coupon-images.js?v=1" defer></script>
-    <script src="./prizes.js?v=49" defer></script>
-    <script src="./member-access.js?v=8" defer></script>
+    <script src="./prizes.js?v=50" defer></script>
+    <script src="./member-access.js?v=9" defer></script>
     <script src="./circle-progress.js?v=3" defer></script>
-    <script src="./app.js?v=52" defer></script>
+    <script src="./app.js?v=53" defer></script>
   </body>
 </html>

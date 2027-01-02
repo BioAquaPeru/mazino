@@ -1456,3 +1456,27 @@ body.circle-themed { --red:var(--circle-page-accent); --muted:var(--circle-page-
   .member-main span, .member-level { font-size: 14px; line-height: 17px; }
   .member-level { grid-column: 2; }
 }
+
+/* Mi cuenta */
+.account-heading { margin: 0 0 10px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.account-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 20px; }
+.account-tiles > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .04); min-width: 0; }
+.account-tiles > .is-pending { border-color: #d9a441; background: rgba(217, 164, 65, .12); }
+.account-tiles dt, .account-tiles small { color: var(--muted); font-size: .875rem; line-height: 1.25; }
+.account-tiles dd { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.account-section { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.account-section p { margin: 0 0 10px; line-height: 1.5; }
+.account-section summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.account-birthday { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; align-items: end; margin: 0; padding: 0; border: 0; min-width: 0; }
+.account-birthday[hidden] { display: none; }
+.account-birthday legend, .account-birthday > button { grid-column: 1 / -1; }
+.account-birthday legend { margin-bottom: 8px; padding: 0; line-height: 1.4; }
+.account-birthday label { display: grid; gap: 6px; min-width: 0; }
+.account-birthday select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid #72505b; border-radius: 6px; background: #181012; color: #fff6f3; font: inherit; }
+.account-history { list-style: none; margin: 0; padding: 0; }
+.account-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.account-history small { color: var(--muted); font-size: .875rem; }
+.goal-advice { margin: 8px 0; padding: 10px 12px; border-left: 3px solid #d9a441; background: rgba(217, 164, 65, .1); line-height: 1.5; }
+@media (max-width: 480px) {
+  .account-tiles { grid-template-columns: 1fr; }
+}

@@ -325,9 +325,9 @@ function wireSearch() {
 
 const prizeGuides = {
   personal: { title: "C\u00f3mo reclamar mi premio del c\u00edrculo", steps: [
-    { title: "Busca y abre tu nick", image: "premio-nick.jpg", alt: "Ejemplo de TuNick resaltado en los miembros de MAZINO", text: "Pulsa Mis premios en la portada. También puedes buscar tu nombre en Miembros de MAZINO y pulsar tu propio nick." },
-    { title: "Ingresa con tu clave del círculo", image: "premio-login.jpg", alt: "Formulario de premios con TuNick y una clave de ejemplo oculta", text: "Escribe tu nick y la clave del círculo que te entregó el líder. Pulsa Desbloquear premios. No es la clave de tu cuenta de R2Beat." },
-    { title: "Reclama el premio asignado", image: "premio-reclamar.jpg", alt: "Premio personal de ejemplo y botón Reclamar cupón", text: "Elige tu premio pendiente y pulsa Reclamar cupón. Si no tienes premios pendientes, consulta con el líder." },
+    { title: "Busca y abre tu nick", image: "premio-nick.jpg", alt: "Ejemplo de TuNick resaltado en los miembros de MAZINO", text: "Pulsa Mi cuenta en la portada. También puedes buscar tu nombre en Miembros de MAZINO y pulsar tu propio nick." },
+    { title: "Ingresa con tu clave del círculo", image: "premio-login.jpg", alt: "Formulario de premios con TuNick y una clave de ejemplo oculta", text: "Escribe tu nick y la clave del círculo que te entregó el líder. Pulsa Entrar a mi cuenta. No es la clave de tu cuenta de R2Beat." },
+    { title: "Reclama el premio asignado", image: "premio-reclamar.jpg", alt: "Premio personal de ejemplo y botón Reclamar cupón", text: "Elige tu premio pendiente y pulsa Reclamar regalo. Si no tienes premios pendientes, consulta con el líder." },
     { title: "Copia el código y canjéalo en R2Beat", image: "premio-copiar.jpg", alt: "Código de ejemplo no válido con Copiar código y Ya lo guardé", text: "Pulsa Copiar código y úsalo en el cupón de R2Beat. Guarda el código antes de pulsar Ya lo guardé: después dejará de aparecer en tu usuario." },
   ] },
   flash: { title: "C\u00f3mo participar en eventos rel\u00e1mpago", steps: [
